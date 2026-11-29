@@ -12,7 +12,7 @@ defined( 'ABSPATH' ) || exit;
  *
  * The queue keeps only a reference — the order id, the topic and when it
  * happened — never the buyer's details. The event is built from the live order
- * when the worker sends it, seconds later:
+ * when the worker sends it, usually within a minute:
  *
  * - `woocommerce_new_order` fires at the order's first save, which for
  *   wc_create_order() is before its items and addresses are added, so a payload

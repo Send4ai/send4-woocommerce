@@ -55,7 +55,7 @@
 
 	<!--
 		The one-minute schedule is deliberate: the queue's first retry is a
-		minute after a failed submission, and a coarser interval would make that
+		minute after a failed attempt, and a coarser interval would make that
 		promise a lie. The class already documents the reasoning.
 	-->
 	<rule ref="WordPress.WP.CronInterval.CronSchedulesInterval">

@@ -196,11 +196,11 @@ $send4wc_bar_account = $data['account'];
 									if ( '' !== $admin->format_utc( $data['store_sync']['at'] ) ) {
 										printf(
 											/* translators: %s: date and time of the last sync. */
-											esc_html__( 'Send4 last received this store\'s statuses and categories on %s. The store asks again every hour, and whenever this screen is opened.', 'send4-for-woocommerce' ),
+											esc_html__( 'Send4 last received this store\'s statuses and categories on %s. They are sent again every hour, and when you press Sync now.', 'send4-for-woocommerce' ),
 											esc_html( $admin->format_utc( $data['store_sync']['at'] ) )
 										);
 									} else {
-										esc_html_e( 'The store tells Send4 its statuses and categories every hour, and whenever this screen is opened.', 'send4-for-woocommerce' );
+										esc_html_e( 'The store sends Send4 its statuses and categories every hour, and when you press Sync now.', 'send4-for-woocommerce' );
 									}
 									?>
 								</p>

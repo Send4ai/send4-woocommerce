@@ -13,7 +13,7 @@ defined( 'ABSPATH' ) || exit;
  * Every order event goes through here, never straight to Send4: the status
  * change that produces it can happen inside a buyer's checkout request, which
  * must not wait on a network call. A new row is due at once, and an async
- * action asks the worker to send it within seconds (Send4WC_Store_Events).
+ * action asks the worker to send it soon (Send4WC_Delivery::schedule_send()).
  */
 class Send4WC_Queue {
 

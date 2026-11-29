@@ -73,12 +73,14 @@ class Send4WC_Delivery {
 	}
 
 	/**
-	 * Ask for the queue to be worked within seconds, outside this request.
+	 * Ask for the queue to be worked soon, outside this request.
 	 *
-	 * Action Scheduler (part of WooCommerce) runs an async action at the end of
-	 * the request or on its next queue run. The every-minute WP-Cron event is
-	 * the safety net for a site where that does not happen, and carries the
-	 * retries.
+	 * Action Scheduler (part of WooCommerce) starts its async runner at the end
+	 * of a wp-admin request, at most once a minute, so a status changed on the
+	 * order screen goes within seconds. From a checkout or a gateway callback
+	 * the action waits for Action Scheduler's own WP-Cron run: about a minute
+	 * on a store with traffic. The plugin's every-minute event is the safety
+	 * net for a site where neither happens, and carries the retries.
 	 *
 	 * @return void
 	 */

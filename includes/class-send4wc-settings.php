@@ -146,7 +146,7 @@ class Send4WC_Settings {
 		$host   = strtolower( $parts['host'] );
 
 		if ( 'https' === $scheme ) {
-			return self::is_send4wc_host( $host );
+			return self::is_send4_host( $host );
 		}
 
 		// Plain HTTP is for development only, where there is no TLS to verify.
@@ -188,7 +188,7 @@ class Send4WC_Settings {
 		$host   = strtolower( $parts['host'] );
 
 		if ( 'https' === $scheme ) {
-			return self::is_send4wc_host( $host ) || self::is_development_host( $host );
+			return self::is_send4_host( $host ) || self::is_development_host( $host );
 		}
 
 		return 'http' === $scheme && self::is_development_host( $host );
@@ -201,7 +201,7 @@ class Send4WC_Settings {
 	 * @param string $host Lower-cased hostname.
 	 * @return bool
 	 */
-	private static function is_send4wc_host( $host ) {
+	private static function is_send4_host( $host ) {
 		return 'send4.ai' === $host || self::host_ends_with( $host, '.send4.ai' );
 	}
 

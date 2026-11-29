@@ -21,7 +21,8 @@ the buyer, answers their questions and books a slot that suits them.
 
 * Sends an order to Send4 when it reaches a status a Send4 flow starts on, your store's own statuses included.
 * Ends the conversation when an order is cancelled or refunded, so nobody is texted about an order that is off.
-* Never slows down the checkout: orders are queued in your database and sent seconds later, outside the request.
+* Never slows down the checkout: orders are queued in your database and sent outside the request, usually within a
+  minute.
 * Retries for about a day and a half if Send4 is briefly unreachable, so an order is never lost.
 * Tells Send4 your order statuses and product categories, so you pick them by name when you build the flow, and a
   flow can start only for orders in the categories you choose.
@@ -29,8 +30,7 @@ the buyer, answers their questions and books a slot that suits them.
 * Works with WooCommerce's own order tables (HPOS) and with the Cart and Checkout blocks.
 
 **You need a Send4 account and a number to text from.** Send4 is a paid service; this plugin is the WooCommerce half
-of it. Send4 texts your buyers through your own Twilio or Vonage account, which you connect in Send4. If your buyers
-are in Lithuania, Send4 can provide the sending number instead.
+of it. Send4 texts your buyers through your own Twilio or Vonage account, which you connect in Send4.
 
 Contact forms are handled by a separate plugin, **Send4**, which you can install next to this one. Each keeps its own
 connection to Send4.
@@ -51,8 +51,8 @@ start connecting the store to Send4, and no order is sent until a Send4 flow sta
   `send4wc_order_meta_keys` filter.
 * **What is sent when an order is cancelled or refunded:** the order's id, number and status, and nothing about the
   buyer, so that Send4 can stop texting about it.
-* **When:** seconds after the order's status changes, from WordPress's own scheduled tasks rather than the
-  checkout, and again on retry if an attempt failed. Statuses Send4 has not asked for are never sent.
+* **When:** usually within a minute of the order's status changing, from WordPress's own scheduled tasks rather
+  than the checkout, and again on retry if an attempt failed. Statuses Send4 has not asked for are never sent.
 * **What the store has.** So that Send4 can offer your statuses and categories by name when you build a flow, the
   plugin also sends your order statuses (their key and name), your product categories and tags (slug and name),
   whether your checkout requires a phone number, whether WooCommerce's own order tables are on, and the versions of
@@ -100,8 +100,8 @@ goods arrive, and Send4 texts the buyer then.
 
 = Does the buyer wait for Send4 at checkout? =
 
-No. The status change only writes a row to a queue in your database; the order is sent seconds later, outside the
-buyer's request.
+No. The status change only writes a row to a queue in your database; the order is sent outside the buyer's request,
+by WordPress's scheduled tasks, usually within a minute.
 
 = What if Send4 is down? =
 
@@ -115,9 +115,6 @@ One you connect in Send4. Send4 sends through your own Twilio or Vonage account:
 **Settings → Integrations → Provider credentials** in Send4, add the phone number under **Settings → Phones**, and put
 the reply addresses Send4 shows you into your Twilio or Vonage console so that answers come back. The account, the
 number and what they cost are yours, and so are the rules your country sets for business texting.
-
-If your buyers are in Lithuania, Send4 can provide the number instead: ask us to add one to your account. It texts
-Lithuanian numbers only.
 
 = Do I also need the Send4 plugin? =
 

@@ -103,7 +103,7 @@ class Send4WC_Admin {
 	 * requires the registration secret, which never left this site, so a forged
 	 * link carrying somebody else's code cannot produce a credential.
 	 *
-	 * On admin_init and not in render_connection(), because every path out of
+	 * On admin_init and not in render_page(), because every path out of
 	 * here ends in a redirect and wp-admin prints admin-header.php before it
 	 * calls a page's render callback. Redirecting from the renderer means
 	 * wp_redirect() cannot send Location — "headers already sent" — and the

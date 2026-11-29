@@ -32,7 +32,7 @@ class Send4WC_Cron {
 	 * Register the one-minute interval.
 	 *
 	 * A minute is deliberate: the first retry is a minute after a failed
-	 * submission, and anything coarser would make that promise a lie.
+	 * attempt, and anything coarser would make that promise a lie.
 	 *
 	 * @param array $schedules Existing schedules.
 	 * @return array
