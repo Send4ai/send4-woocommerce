@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-10T19:59:23+00:00\n"
+"POT-Creation-Date: 2026-11-29T22:22:48+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: send4-for-woocommerce\n"
@@ -138,11 +138,11 @@ msgstr ""
 #. translators: %s: date and time of the last sync.
 #: admin/views/dashboard.php:199
 #, php-format
-msgid "Send4 last received this store's statuses and categories on %s. The store asks again every hour, and whenever this screen is opened."
+msgid "Send4 last received this store's statuses and categories on %s. They are sent again every hour, and when you press Sync now."
 msgstr ""
 
 #: admin/views/dashboard.php:203
-msgid "The store tells Send4 its statuses and categories every hour, and whenever this screen is opened."
+msgid "The store sends Send4 its statuses and categories every hour, and when you press Sync now."
 msgstr ""
 
 #: admin/views/dashboard.php:218
@@ -503,16 +503,26 @@ msgstr ""
 msgid "An order event could not be queued: the queue table is missing or not writable."
 msgstr ""
 
-#: includes/class-send4wc-delivery.php:132
+#: includes/class-send4wc-delivery.php:142
 msgid "Queued while this site was connected to a different Send4 account, so it was not sent to this one."
 msgstr ""
 
-#: includes/class-send4wc-order-payload.php:95
+#. translators: %s: the PHP error class, e.g. TypeError.
+#: includes/class-send4wc-delivery.php:397
+#, php-format
+msgid "An error on this site stopped the order event from being sent (%s)."
+msgstr ""
+
+#: includes/class-send4wc-order-payload.php:103
 msgid "The queued order event could not be read."
 msgstr ""
 
-#: includes/class-send4wc-order-payload.php:121
+#: includes/class-send4wc-order-payload.php:129
 msgid "The order was deleted before its event could be sent."
+msgstr ""
+
+#: includes/class-send4wc-order-payload.php:142
+msgid "The order was cancelled or reopened before its event could be sent, so the event was dropped."
 msgstr ""
 
 #: includes/class-send4wc-privacy.php:45
