@@ -573,6 +573,75 @@ class Send4WC_Queue_Test extends Send4WC_Test_Case {
 	}
 
 	/**
+	 * Every order event goes through the queue, so a bulk change of status is
+	 * one row per order. A run does not stop at its first batch while Send4
+	 * is answering: it fetches the next, on the one token.
+	 *
+	 * @return void
+	 */
+	public function test_a_run_goes_on_to_the_next_batch_while_there_is_more_due() {
+		$this->queueDue( 5 );
+		$this->http->queueToken();
+
+		for ( $i = 0; $i < 5; $i++ ) {
+			$this->http->queue202();
+		}
+
+		$summary = Send4WC_Delivery::process_queue( 2 );
+
+		$this->assertSame( 5, $summary['attempted'] );
+		$this->assertSame( 5, $summary['delivered'] );
+		$this->assertSame( array(), $this->queueRows() );
+		$this->assertCount( 1, $this->http->requestsTo( '/api/v2/auth/token' ) );
+	}
+
+	/**
+	 * The next batch is not fetched once Send4 has stopped answering.
+	 *
+	 * @return void
+	 */
+	public function test_a_run_does_not_fetch_another_batch_after_an_outage() {
+		$this->queueDue( 4 );
+		$this->http->queueToken();
+		$this->http->queue202();
+		$this->http->queue500();
+
+		$summary = Send4WC_Delivery::process_queue( 2 );
+
+		$this->assertSame( 2, $summary['attempted'] );
+		$this->assertCount( 2, $this->http->requestsTo( self::STORE_EVENTS ) );
+	}
+
+	/**
+	 * A row is handed out once per run. Rows that could not be claimed are
+	 * still due, and a run that asked for them again would never end.
+	 *
+	 * @return void
+	 */
+	public function test_rows_that_cannot_be_claimed_are_not_asked_for_again() {
+		$this->queueDue( 3 );
+		$this->http->queueToken();
+
+		$table = Send4WC_Queue::table();
+
+		// The claim is the only UPDATE that sets next_attempt_at alone. Make it
+		// match no row, as it would against a database that refuses the write.
+		$refuse = static function ( $sql ) use ( $table ) {
+			return 0 === strpos( $sql, 'UPDATE `' . $table . '` SET next_attempt_at' )
+				? 'UPDATE `' . $table . '` SET attempts = attempts WHERE 1 = 0'
+				: $sql;
+		};
+
+		add_filter( 'query', $refuse );
+		$summary = Send4WC_Delivery::process_queue( 2 );
+		remove_filter( 'query', $refuse );
+
+		$this->assertSame( 0, $summary['attempted'] );
+		$this->assertCount( 0, $this->http->requestsTo( self::STORE_EVENTS ) );
+		$this->assertCount( 3, $this->queueRows() );
+	}
+
+	/**
 	 * Two workers holding the same SELECT result must not both send a row.
 	 * Only the claim that still matches the row as it was read wins.
 	 *

@@ -100,12 +100,13 @@ class Send4WC_Delivery {
 	 * Work the queue. Called by Action Scheduler, WP-Cron, the dashboard and WP-CLI.
 	 *
 	 * Built for the moment it matters most, which is an outage: the token is
-	 * exchanged once for the whole batch (sign-in is rate limited to ten a
+	 * exchanged once for the whole run (sign-in is rate limited to ten a
 	 * minute), each row is claimed before it is sent so an overlapping run
-	 * cannot send it too, and the batch stops at the first sign Send4 is down
+	 * cannot send it too, and the run stops at the first sign Send4 is down
 	 * or once TIME_BUDGET is spent, rather than spending a timeout on every row.
 	 *
-	 * @param int $limit Maximum rows to attempt in one pass.
+	 * @param int $limit Rows fetched at a time. A run goes on to the next batch
+	 *                   while the last one was full, until one of the above stops it.
 	 * @return array{attempted:int,delivered:int,failed:int}
 	 */
 	public static function process_queue( $limit = 20 ) {
@@ -194,7 +195,9 @@ class Send4WC_Delivery {
 		 */
 		$budget = (float) apply_filters( 'send4wc_queue_time_budget', self::TIME_BUDGET );
 
-		foreach ( $rows as $row ) {
+		// Batch after batch while there is more due: see due_rows(). The two
+		// breaks below are what end a run early.
+		foreach ( self::due_rows( $rows, (int) $limit ) as $row ) {
 			// Checked before every row but the first, so a run always makes
 			// progress however small the budget.
 			if ( $summary['attempted'] > 0 && ( microtime( true ) - $started ) >= $budget ) {
@@ -310,6 +313,44 @@ class Send4WC_Delivery {
 		self::unschedule_when_idle();
 
 		return $summary;
+	}
+
+	/**
+	 * The due rows, a batch at a time, for as long as there are more.
+	 *
+	 * Every order event goes through the queue, so a bulk change of status is
+	 * as many rows as it has orders, and one batch a minute would keep the
+	 * last of those buyers waiting. A full batch means more may be due, so the
+	 * next one is fetched when the caller comes back for it. The caller stops
+	 * coming back once its time is spent or Send4 stops answering.
+	 *
+	 * A row is handed out once per run. One that turns up again in a later
+	 * batch is still due because it could not be claimed or recorded, and
+	 * handing it out again would never end.
+	 *
+	 * @param array<int,object> $rows  The first batch, already fetched.
+	 * @param int               $limit Rows per batch.
+	 * @return Generator<int,object>
+	 */
+	private static function due_rows( array $rows, $limit ) {
+		$seen = array();
+
+		while ( ! empty( $rows ) ) {
+			$fresh = 0;
+
+			foreach ( $rows as $row ) {
+				if ( isset( $seen[ $row->id ] ) ) {
+					continue;
+				}
+
+				$seen[ $row->id ] = true;
+				++$fresh;
+
+				yield $row;
+			}
+
+			$rows = $fresh > 0 && count( $rows ) >= $limit ? Send4WC_Queue::due( $limit ) : array();
+		}
 	}
 
 	/**
