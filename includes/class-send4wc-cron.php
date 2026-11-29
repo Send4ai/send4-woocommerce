@@ -78,15 +78,18 @@ class Send4WC_Cron {
 	/**
 	 * Remove the event.
 	 *
+	 * One pass over the schedule, never "until wp_next_scheduled() says there
+	 * is none". That answer comes from this request's copy of the `cron`
+	 * option, and a write that changes no row leaves the copy as it was: when
+	 * an overlapping worker has just removed the event, this one's write stores
+	 * what is already there, update_option() returns false before it refreshes
+	 * the copy, and a loop on the answer never ends. A database that refuses
+	 * the write does the same.
+	 *
 	 * @return void
 	 */
 	public static function unschedule() {
-		$timestamp = wp_next_scheduled( self::HOOK );
-
-		while ( false !== $timestamp ) {
-			wp_unschedule_event( $timestamp, self::HOOK );
-			$timestamp = wp_next_scheduled( self::HOOK );
-		}
+		wp_clear_scheduled_hook( self::HOOK );
 	}
 
 	/**

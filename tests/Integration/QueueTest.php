@@ -713,6 +713,34 @@ class Send4WC_Queue_Test extends Send4WC_Test_Case {
 	}
 
 	/**
+	 * Removing the event is one pass over the schedule, not a loop until it is
+	 * gone. The write can change nothing — an overlapping worker has already
+	 * stored the same schedule, or the database refuses it — and this request's
+	 * copy of the schedule then never changes, so a loop on it never ended.
+	 *
+	 * @return void
+	 */
+	public function test_unscheduling_returns_when_the_schedule_cannot_be_written() {
+		Send4WC_Cron::ensure_scheduled();
+
+		// What update_option() does with a write that changes no row: nothing,
+		// and it leaves the cached schedule as it was.
+		$refuse = static function ( $value, $old_value ) {
+			return $old_value;
+		};
+
+		add_filter( 'pre_update_option_cron', $refuse, 10, 2 );
+		Send4WC_Cron::unschedule();
+		remove_filter( 'pre_update_option_cron', $refuse, 10 );
+
+		$this->assertNotFalse( wp_next_scheduled( Send4WC_Cron::HOOK ), 'The write was refused, so the event is still there.' );
+
+		Send4WC_Cron::unschedule();
+
+		$this->assertFalse( wp_next_scheduled( Send4WC_Cron::HOOK ) );
+	}
+
+	/**
 	 * The same order reaching the same status again, after its first event was
 	 * dead-lettered, puts the row back in line with a fresh set of attempts:
 	 * the order has evidently moved again, and whatever dead-lettered it may
