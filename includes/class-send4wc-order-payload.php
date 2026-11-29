@@ -270,7 +270,10 @@ class Send4WC_Order_Payload {
 				continue;
 			}
 
+			// False for a product deleted since, and whatever a callback on
+			// `woocommerce_order_item_product` handed back otherwise.
 			$product    = $item->get_product();
+			$product    = $product instanceof WC_Product ? $product : null;
 			$product_id = $product ? ( $product->get_parent_id() ? $product->get_parent_id() : $product->get_id() ) : 0;
 
 			$items[] = array(
@@ -329,14 +332,10 @@ class Send4WC_Order_Payload {
 		 * @param string[] $keys  Meta keys. Default none.
 		 * @param WC_Order $order The order.
 		 */
-		$keys = apply_filters( 'send4wc_order_meta_keys', array(), $order );
+		$keys = self::meta_keys( apply_filters( 'send4wc_order_meta_keys', array(), $order ) );
 		$meta = array();
 
-		foreach ( array_slice( (array) $keys, 0, self::MAX_META ) as $key ) {
-			if ( '' === $key ) {
-				continue;
-			}
-
+		foreach ( $keys as $key ) {
 			$value = $order->get_meta( $key );
 
 			if ( is_scalar( $value ) && '' !== (string) $value ) {
@@ -345,6 +344,28 @@ class Send4WC_Order_Payload {
 		}
 
 		return $meta;
+	}
+
+	/**
+	 * The meta keys a filter named, as far as they can be used: strings, not
+	 * empty, the first MAX_META of them.
+	 *
+	 * Anything else in the list is left out. It could not name a meta field,
+	 * and an array among the keys cannot be the key of the event's `meta`.
+	 *
+	 * @param mixed $keys What the callbacks returned.
+	 * @return string[]
+	 */
+	private static function meta_keys( $keys ) {
+		$usable = array();
+
+		foreach ( (array) $keys as $key ) {
+			if ( is_string( $key ) && '' !== $key ) {
+				$usable[] = $key;
+			}
+		}
+
+		return array_slice( $usable, 0, self::MAX_META );
 	}
 
 	/**

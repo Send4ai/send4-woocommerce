@@ -366,4 +366,50 @@ class Send4WC_Order_Payload_Test extends Send4WC_Test_Case {
 		$this->assertArrayNotHasKey( 'meta', $before );
 		$this->assertSame( array( '_delivery_date' => '2026-11-20' ), $after['meta'] );
 	}
+
+	/**
+	 * A list of meta keys with something in it that is not a key — an array, a
+	 * number, null — sends the keys that are, rather than breaking the event.
+	 *
+	 * @return void
+	 */
+	public function test_meta_keys_that_are_not_strings_are_left_out() {
+		$order = $this->makeOrder();
+		$order->update_meta_data( '_delivery_date', '2026-11-20' );
+		$order->save();
+
+		$keys = static function () {
+			return array( array( '_delivery_date' ), 7, null, '', '_delivery_date' );
+		};
+
+		add_filter( 'send4wc_order_meta_keys', $keys );
+
+		$event = Send4WC_Order_Payload::build( Send4WC_Order_Payload::reference( $order, 'order.status.processing', true ) );
+
+		remove_filter( 'send4wc_order_meta_keys', $keys );
+
+		$this->assertSame( array( '_delivery_date' => '2026-11-20' ), $event['meta'] );
+	}
+
+	/**
+	 * WooCommerce lets a callback replace an item's product, and types the
+	 * answer as "a product or a boolean". Anything that is not a product is
+	 * an item without one: its name and quantity still go.
+	 *
+	 * @return void
+	 */
+	public function test_an_item_whose_product_is_not_a_product_still_goes() {
+		$order = $this->makeOrder();
+
+		add_filter( 'woocommerce_order_item_product', '__return_true' );
+
+		$event = Send4WC_Order_Payload::build( Send4WC_Order_Payload::reference( $order, 'order.status.processing', true ) );
+
+		remove_filter( 'woocommerce_order_item_product', '__return_true' );
+
+		$this->assertCount( 1, $event['items'] );
+		$this->assertSame( 'Sofa Oslo', $event['items'][0]['name'] );
+		$this->assertNull( $event['items'][0]['sku'] );
+		$this->assertSame( array(), $event['items'][0]['categories'] );
+	}
 }
