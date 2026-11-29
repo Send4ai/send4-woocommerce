@@ -227,13 +227,14 @@ class Send4WC_Delivery {
 			}
 
 			if ( is_wp_error( $result ) && Send4WC_Order_Payload::SUPERSEDED === $result->get_error_code() ) {
-				// Nothing went wrong: the order was cancelled first, and its own
-				// event ends whatever needs ending. Dropped, not parked, so it
-				// is neither counted as a failure nor offered for resending.
+				// Nothing went wrong: the order moved on first, and the event for
+				// where it is now says what this one no longer can. Dropped, not
+				// parked, so it is neither counted as a failure nor offered for
+				// resending.
 				Send4WC_Queue::delete( (int) $row->id );
 				Send4WC_Logger::log(
 					'info',
-					'Order event not sent: the order was cancelled, refunded or binned first.',
+					'Order event not sent: the order has been cancelled or reopened since.',
 					array(
 						'topic'    => $row->topic,
 						'event_id' => $row->event_id,

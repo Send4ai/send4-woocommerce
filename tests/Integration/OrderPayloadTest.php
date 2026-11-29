@@ -208,6 +208,7 @@ class Send4WC_Order_Payload_Test extends Send4WC_Test_Case {
 	 */
 	public function test_a_lifecycle_event_carries_only_the_number_and_status() {
 		$order = $this->makeOrder();
+		$order->update_status( 'cancelled' );
 
 		$event = Send4WC_Order_Payload::build( Send4WC_Order_Payload::reference( $order, 'order.status.cancelled', false ) );
 
@@ -220,6 +221,48 @@ class Send4WC_Order_Payload_Test extends Send4WC_Test_Case {
 			),
 			$event['order']
 		);
+	}
+
+	/**
+	 * The other way round. A cancellation whose answer was lost is retried,
+	 * and by then the order may have been reopened and paid: sent then, it
+	 * would end the conversation that payment started. The order is live, so
+	 * the cancellation no longer says what is true and is not built.
+	 *
+	 * @return void
+	 */
+	public function test_a_cancellation_is_not_built_once_the_order_is_live_again() {
+		$order = $this->makeOrder();
+		$order->update_status( 'cancelled' );
+		$reference = Send4WC_Order_Payload::reference( $order, 'order.status.cancelled', false );
+		$order->update_status( 'processing' );
+
+		$event = Send4WC_Order_Payload::build( $reference );
+
+		$this->assertWPError( $event );
+		$this->assertSame( Send4WC_Order_Payload::SUPERSEDED, $event->get_error_code() );
+	}
+
+	/**
+	 * An order that went from one ending to another is still off, so its
+	 * cancellation still goes: refunded after it was cancelled, or binned.
+	 *
+	 * @return void
+	 */
+	public function test_a_cancellation_still_goes_for_an_order_that_stayed_off() {
+		$refunded = $this->makeOrder();
+		$refunded->update_status( 'cancelled' );
+		$reference = Send4WC_Order_Payload::reference( $refunded, 'order.status.cancelled', false );
+		$refunded->update_status( 'refunded' );
+
+		$this->assertSame( 'cancelled', Send4WC_Order_Payload::build( $reference )['order']['status'] );
+
+		$binned = $this->makeOrder();
+		$binned->update_status( 'cancelled' );
+		$reference = Send4WC_Order_Payload::reference( $binned, 'order.status.cancelled', false );
+		$binned->delete( false );
+
+		$this->assertSame( 'cancelled', Send4WC_Order_Payload::build( $reference )['order']['status'] );
 	}
 
 	/**

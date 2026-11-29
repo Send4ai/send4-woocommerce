@@ -437,7 +437,7 @@ class Send4WC_Delivery_Test extends Send4WC_Test_Case {
 
 		$this->assertNotSame( 'failed', Send4WC_Settings::delivery_status()['status'] );
 		$this->assertContains(
-			'Order event not sent: the order was cancelled, refunded or binned first.',
+			'Order event not sent: the order has been cancelled or reopened since.',
 			wp_list_pluck( Send4WC_Logger::entries(), 'message' )
 		);
 	}

@@ -45,11 +45,12 @@ class Send4WC_Order_Payload {
 	const MAX_META = 20;
 
 	/**
-	 * Error code for a start event whose order has been cancelled, refunded or
-	 * binned since it was queued. Nothing failed, so the queue drops the row
-	 * instead of parking it as a failure.
+	 * Error code for an event its order has overtaken since it was queued: a
+	 * start event for an order now cancelled, refunded or binned, or a
+	 * cancellation for an order that is live again. Nothing failed, so the
+	 * queue drops the row instead of parking it as a failure.
 	 */
-	const SUPERSEDED = 'send4wc_order_ended';
+	const SUPERSEDED = 'send4wc_order_moved_on';
 
 	/**
 	 * The topic for an order status, or '' when Send4 could never accept it.
@@ -131,16 +132,18 @@ class Send4WC_Order_Payload {
 
 		$event['order']['number'] = self::text( $order->get_order_number(), 64 );
 
-		if ( ! $full ) {
-			return $event;
+		// An event can be overtaken by its own order. A start event waits out a
+		// retry while the cancellation, queued later, is due at once and goes
+		// first: sent after it, the flow would start with no cancellation left
+		// to end it, and the buyer would be texted about an order that is off.
+		// And a cancellation retried after the order was reopened and paid
+		// would end the conversation that payment started.
+		if ( self::overtaken( $order, $topic ) ) {
+			return new WP_Error( self::SUPERSEDED, __( 'The order was cancelled or reopened before its event could be sent, so the event was dropped.', 'send4-for-woocommerce' ) );
 		}
 
-		// A start event can be overtaken. It waits out a retry while the
-		// cancellation, queued later, is due at once and goes first; sent after
-		// it, the flow would start with no cancellation left to end it, and the
-		// buyer would be texted about an order that is off.
-		if ( self::has_ended( $order, $topic ) ) {
-			return new WP_Error( self::SUPERSEDED, __( 'The order was cancelled or refunded before its event could be sent, so no flow was started.', 'send4-for-woocommerce' ) );
+		if ( ! $full ) {
+			return $event;
 		}
 
 		$created = $order->get_date_created();
@@ -215,33 +218,36 @@ class Send4WC_Order_Payload {
 	}
 
 	/**
-	 * Has the order, since its event was queued, reached a status that ends its
-	 * conversation?
+	 * Has the order crossed between live and off since its event was queued?
 	 *
-	 * True for an order in the bin, and for one now in a status Send4 listed as
-	 * ending runs (a cancellation, a refund). Any other move is not an ending: a
-	 * flow on "processing" still starts for an order that has gone on to
-	 * "completed". And false when the ending status is the one the event is
-	 * about, because a flow that starts on a cancellation is owed it.
+	 * An order is off in the bin, or in a status Send4 listed as ending runs (a
+	 * cancellation, a refund); otherwise it is live. An event is overtaken when
+	 * the order is no longer on the side the event speaks for:
+	 *
+	 * - an event for a live status, and the order is now off;
+	 * - an event for an ending status, and the order is live again.
+	 *
+	 * A move that stays on one side changes nothing: a flow on "processing"
+	 * still starts for an order gone on to "completed", and a cancellation
+	 * still goes for an order refunded or binned since. Nor is an order
+	 * overtaken while it is in the very status the event is about.
 	 *
 	 * @param WC_Order $order The order as it is now.
 	 * @param string   $topic The topic the event is about.
 	 * @return bool
 	 */
-	private static function has_ended( WC_Order $order, $topic ) {
-		$status = (string) $order->get_status();
-
-		if ( 'trash' === $status ) {
-			return true;
-		}
-
+	private static function overtaken( WC_Order $order, $topic ) {
+		$status  = (string) $order->get_status();
 		$current = self::topic( $status );
 
-		if ( '' === $current || $current === $topic ) {
+		if ( $current === $topic ) {
 			return false;
 		}
 
-		return in_array( $current, Send4WC_Settings::store_topics()['lifecycle_topics'], true );
+		$ending = Send4WC_Settings::store_topics()['lifecycle_topics'];
+		$is_off = 'trash' === $status || in_array( $current, $ending, true );
+
+		return in_array( $topic, $ending, true ) ? ! $is_off : $is_off;
 	}
 
 	/**
