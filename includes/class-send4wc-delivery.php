@@ -205,6 +205,22 @@ class Send4WC_Delivery {
 			// it is now (see Send4WC_Order_Payload).
 			$event = Send4WC_Order_Payload::build( Send4WC_Queue::envelope( $row ) );
 
+			if ( is_wp_error( $event ) && Send4WC_Order_Payload::SUPERSEDED === $event->get_error_code() ) {
+				// Nothing went wrong: the order was cancelled first, and its own
+				// event ends whatever needs ending. Dropped, not parked, so it
+				// is neither counted as a failure nor offered for resending.
+				Send4WC_Queue::delete( (int) $row->id );
+				Send4WC_Logger::log(
+					'info',
+					'Order event not sent: the order was cancelled, refunded or binned first.',
+					array(
+						'topic'    => $row->topic,
+						'event_id' => $row->event_id,
+					)
+				);
+				continue;
+			}
+
 			if ( is_wp_error( $event ) ) {
 				Send4WC_Queue::record_permanent_failure( $row, $event->get_error_message() );
 				Send4WC_Settings::record_delivery( 'failed', $event->get_error_message() );

@@ -78,6 +78,92 @@ class Send4WC_Order_Payload_Test extends Send4WC_Test_Case {
 	}
 
 	/**
+	 * A start event can be overtaken by the cancellation queued after it: it
+	 * waits out a retry while the cancellation goes at once. Sent then, the
+	 * flow would start with nothing left to end it, so it is not built at all.
+	 *
+	 * @dataProvider endingStatuses
+	 *
+	 * @param string $status A status that ends an order's conversation.
+	 * @return void
+	 */
+	public function test_a_start_event_is_not_built_once_the_order_is_off( $status ) {
+		$order     = $this->makeOrder();
+		$reference = Send4WC_Order_Payload::reference( $order, 'order.status.processing', true );
+		$order->update_status( $status );
+
+		$event = Send4WC_Order_Payload::build( $reference );
+
+		$this->assertWPError( $event );
+		$this->assertSame( Send4WC_Order_Payload::SUPERSEDED, $event->get_error_code() );
+	}
+
+	/**
+	 * The statuses Send4 lists as ending runs in this suite.
+	 *
+	 * @return array<string,array{0:string}>
+	 */
+	public function endingStatuses() {
+		return array(
+			'cancelled' => array( 'cancelled' ),
+			'refunded'  => array( 'refunded' ),
+		);
+	}
+
+	/**
+	 * An order in the bin is off too, whatever status it had.
+	 *
+	 * @return void
+	 */
+	public function test_a_start_event_is_not_built_for_an_order_in_the_bin() {
+		$order     = $this->makeOrder();
+		$reference = Send4WC_Order_Payload::reference( $order, 'order.status.processing', true );
+		$order->delete( false );
+
+		$event = Send4WC_Order_Payload::build( $reference );
+
+		$this->assertWPError( $event );
+		$this->assertSame( Send4WC_Order_Payload::SUPERSEDED, $event->get_error_code() );
+	}
+
+	/**
+	 * A flow that starts on a cancellation is owed the cancellation: the
+	 * order being cancelled is what the event is about, not what overtook it.
+	 *
+	 * @return void
+	 */
+	public function test_a_flow_that_starts_on_a_cancellation_still_gets_it() {
+		$this->wantTopics( array( 'order.status.cancelled' ) );
+
+		$order     = $this->makeOrder();
+		$reference = Send4WC_Order_Payload::reference( $order, 'order.status.cancelled', true );
+		$order->update_status( 'cancelled' );
+
+		$event = Send4WC_Order_Payload::build( $reference );
+
+		$this->assertIsArray( $event );
+		$this->assertSame( 'cancelled', $event['order']['status'] );
+		$this->assertSame( '861234567', $event['customer']['phone_raw'] );
+	}
+
+	/**
+	 * Only the statuses Send4 said end runs count. An order that went on hold
+	 * is not off, so its event still goes.
+	 *
+	 * @return void
+	 */
+	public function test_a_status_that_ends_nothing_does_not_hold_the_event_back() {
+		$order     = $this->makeOrder();
+		$reference = Send4WC_Order_Payload::reference( $order, 'order.status.processing', true );
+		$order->update_status( 'on-hold' );
+
+		$event = Send4WC_Order_Payload::build( $reference );
+
+		$this->assertIsArray( $event );
+		$this->assertSame( 'processing', $event['order']['status'] );
+	}
+
+	/**
 	 * Built when it is sent: an address corrected after the status change goes
 	 * as corrected.
 	 *

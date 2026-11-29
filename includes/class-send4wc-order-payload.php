@@ -45,6 +45,13 @@ class Send4WC_Order_Payload {
 	const MAX_META = 20;
 
 	/**
+	 * Error code for a start event whose order has been cancelled, refunded or
+	 * binned since it was queued. Nothing failed, so the queue drops the row
+	 * instead of parking it as a failure.
+	 */
+	const SUPERSEDED = 'send4wc_order_ended';
+
+	/**
 	 * The topic for an order status, or '' when Send4 could never accept it.
 	 *
 	 * @param string $status Order status without the `wc-` prefix.
@@ -128,6 +135,14 @@ class Send4WC_Order_Payload {
 			return $event;
 		}
 
+		// A start event can be overtaken. It waits out a retry while the
+		// cancellation, queued later, is due at once and goes first; sent after
+		// it, the flow would start with no cancellation left to end it, and the
+		// buyer would be texted about an order that is off.
+		if ( self::has_ended( $order, $topic ) ) {
+			return new WP_Error( self::SUPERSEDED, __( 'The order was cancelled or refunded before its event could be sent, so no flow was started.', 'send4-for-woocommerce' ) );
+		}
+
 		$created = $order->get_date_created();
 
 		$event['order'] += array(
@@ -182,6 +197,36 @@ class Send4WC_Order_Payload {
 		 * @param WC_Order $order The order.
 		 */
 		return apply_filters( 'send4wc_order_event', $event, $order );
+	}
+
+	/**
+	 * Has the order, since its event was queued, reached a status that ends its
+	 * conversation?
+	 *
+	 * True for an order in the bin, and for one now in a status Send4 listed as
+	 * ending runs (a cancellation, a refund). Any other move is not an ending: a
+	 * flow on "processing" still starts for an order that has gone on to
+	 * "completed". And false when the ending status is the one the event is
+	 * about, because a flow that starts on a cancellation is owed it.
+	 *
+	 * @param WC_Order $order The order as it is now.
+	 * @param string   $topic The topic the event is about.
+	 * @return bool
+	 */
+	private static function has_ended( WC_Order $order, $topic ) {
+		$status = (string) $order->get_status();
+
+		if ( 'trash' === $status ) {
+			return true;
+		}
+
+		$current = self::topic( $status );
+
+		if ( '' === $current || $current === $topic ) {
+			return false;
+		}
+
+		return in_array( $current, Send4WC_Settings::store_topics()['lifecycle_topics'], true );
 	}
 
 	/**

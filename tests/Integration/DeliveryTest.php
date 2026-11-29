@@ -404,6 +404,45 @@ class Send4WC_Delivery_Test extends Send4WC_Test_Case {
 	}
 
 	/**
+	 * An order cancelled while its start event was still waiting: the
+	 * cancellation goes, the start event does not, and nothing is reported as
+	 * failed, because nothing did.
+	 *
+	 * @return void
+	 */
+	public function test_a_start_event_overtaken_by_a_cancellation_is_dropped_not_failed() {
+		$order = $this->makeOrder();
+
+		$this->queueEvent( $order );
+		// The order hook queues the cancellation behind it.
+		$order->update_status( 'cancelled' );
+
+		$this->assertCount( 2, $this->queueRows() );
+
+		$this->http->queueToken();
+		$this->http->queue202( false );
+
+		$summary = Send4WC_Delivery::process_queue();
+
+		$this->assertSame( 2, $summary['attempted'] );
+		$this->assertSame( 1, $summary['delivered'] );
+		$this->assertSame( 0, $summary['failed'] );
+		$this->assertSame( array(), $this->queueRows() );
+
+		$sent = $this->http->requestsTo( self::STORE_EVENTS );
+
+		$this->assertCount( 1, $sent );
+		$this->assertSame( 'order.status.cancelled', $sent[0]['body']['event']['topic'] );
+		$this->assertArrayNotHasKey( 'customer', $sent[0]['body'] );
+
+		$this->assertNotSame( 'failed', Send4WC_Settings::delivery_status()['status'] );
+		$this->assertContains(
+			'Order event not sent: the order was cancelled, refunded or binned first.',
+			wp_list_pluck( Send4WC_Logger::entries(), 'message' )
+		);
+	}
+
+	/**
 	 * A cancellation still has to end the runs its order started, so a deleted
 	 * order's lifecycle event goes anyway — with the order id and status, and
 	 * nothing about the buyer.
