@@ -78,7 +78,7 @@ class Send4WC_Cli {
 		// Checked here for the sake of the message. The request layer refuses
 		// such a destination too, but cannot say what an acceptable one looks like.
 		if ( '' !== $url_base && ! Send4WC_Settings::base_url_is_allowed( $url_base ) ) {
-			WP_CLI::error( sprintf( '%s is not a Send4 address. Use https://*.send4.ai, or http:// on a local development host.', $url_base ) );
+			WP_CLI::error( sprintf( '%s is not a Send4 address. Use https://*.send4.ai. A development host (http://localhost, http://host.docker.internal) is accepted only on a site whose WP_ENVIRONMENT_TYPE is local or development.', $url_base ) );
 		}
 
 		// The same routine as the screen: the pair is proven before it is

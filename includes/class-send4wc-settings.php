@@ -149,7 +149,8 @@ class Send4WC_Settings {
 			return self::is_send4_host( $host );
 		}
 
-		// Plain HTTP is for development only, where there is no TLS to verify.
+		// Plain HTTP is for development only, where there is no TLS to verify,
+		// and only on a site that says it is one: see development_is_allowed().
 		return 'http' === $scheme && self::is_development_host( $host );
 	}
 
@@ -206,15 +207,56 @@ class Send4WC_Settings {
 	}
 
 	/**
-	 * A developer's own machine, as a browser or a container would name it.
+	 * A developer's own machine, on a site that may be pointed at one.
 	 *
 	 * @param string $host Lower-cased hostname.
 	 * @return bool
 	 */
 	private static function is_development_host( $host ) {
+		return self::names_a_development_machine( $host ) && self::development_is_allowed();
+	}
+
+	/**
+	 * A developer's own machine, as a browser or a container would name it.
+	 *
+	 * @param string $host Lower-cased hostname.
+	 * @return bool
+	 */
+	private static function names_a_development_machine( $host ) {
 		$local = array( 'localhost', '127.0.0.1', '::1', 'host.docker.internal' );
 
 		return in_array( $host, $local, true ) || self::host_ends_with( $host, '.local' );
+	}
+
+	/**
+	 * May this site be pointed at a development machine?
+	 *
+	 * Not on an option's say-so. The allow-list exists so that another plugin's
+	 * option-write bug cannot move the destination, and to a production server
+	 * `http://localhost:9200` is not a developer's Send4 but a service of its
+	 * own, which would be sent this store's credentials. So it takes somebody
+	 * with the site's files: the site calls itself local or development
+	 * (WP_ENVIRONMENT_TYPE), or wp-config.php pins the destination to a
+	 * development address with SEND4WC_API_BASE_URL.
+	 *
+	 * @return bool
+	 */
+	public static function development_is_allowed() {
+		$allowed = in_array( wp_get_environment_type(), array( 'local', 'development' ), true );
+
+		if ( ! $allowed && self::base_url_is_locked() ) {
+			$pinned  = wp_parse_url( SEND4WC_API_BASE_URL, PHP_URL_HOST );
+			$allowed = is_string( $pinned ) && self::names_a_development_machine( strtolower( $pinned ) );
+		}
+
+		/**
+		 * Whether this site may send to, and be sent to approve on, a
+		 * development machine: localhost, host.docker.internal, *.local.
+		 *
+		 * @param bool $allowed True on a local or development site, or when
+		 *                      SEND4WC_API_BASE_URL names a development address.
+		 */
+		return (bool) apply_filters( 'send4wc_allow_development_hosts', $allowed );
 	}
 
 	/**

@@ -18,14 +18,14 @@
 class Send4WC_Destination_Allow_List_Test extends Send4WC_Test_Case {
 
 	/**
-	 * Destinations that are Send4, or a development machine.
+	 * Destinations that are Send4.
 	 *
 	 * @dataProvider allowedProvider
 	 *
 	 * @param string $url Destination.
 	 * @return void
 	 */
-	public function test_it_allows_send4_and_local_development( $url ) {
+	public function test_it_allows_send4( $url ) {
 		$this->assertTrue(
 			Send4WC_Settings::base_url_is_allowed( $url ),
 			$url . ' should be an allowed destination.'
@@ -39,11 +39,69 @@ class Send4WC_Destination_Allow_List_Test extends Send4WC_Test_Case {
 	 */
 	public function allowedProvider() {
 		return array(
-			'production'             => array( 'https://app.send4.ai' ),
-			'any Send4 subdomain'    => array( 'https://anything.send4.ai' ),
-			'the apex domain'        => array( 'https://send4.ai' ),
+			'production'          => array( 'https://app.send4.ai' ),
+			'any Send4 subdomain' => array( 'https://anything.send4.ai' ),
+			'the apex domain'     => array( 'https://send4.ai' ),
+		);
+	}
+
+	/**
+	 * A development machine is a destination only on a site that says it is a
+	 * development site. The suite runs as production, like the stores the
+	 * plugin is installed on: there, `http://localhost:9200` is not a
+	 * developer's Send4 but some service on the server, and an option another
+	 * plugin's bug could write must not be able to send it this store's
+	 * credentials.
+	 *
+	 * @dataProvider developmentProvider
+	 *
+	 * @param string $url Destination.
+	 * @return void
+	 */
+	public function test_a_development_machine_is_refused_on_a_production_site( $url ) {
+		$this->assertSame( 'production', wp_get_environment_type(), 'The suite is meant to run as a production site.' );
+		$this->assertFalse( Send4WC_Settings::development_is_allowed() );
+		$this->assertFalse( Send4WC_Settings::base_url_is_allowed( $url ), $url . ' must be refused on a production site.' );
+
+		update_option( Send4WC_Settings::BASE_URL_OPTION, $url, false );
+
+		$this->assertFalse( Send4WC_Settings::base_url_is_allowed(), 'And the option cannot make it one.' );
+	}
+
+	/**
+	 * On a development site the same addresses are where Send4 runs.
+	 *
+	 * The environment type is fixed for the life of the process, so the
+	 * filter stands in for a site whose WP_ENVIRONMENT_TYPE is local.
+	 *
+	 * @dataProvider developmentProvider
+	 *
+	 * @param string $url Destination.
+	 * @return void
+	 */
+	public function test_a_development_machine_is_allowed_on_a_development_site( $url ) {
+		add_filter( 'send4wc_allow_development_hosts', '__return_true' );
+
+		$allowed = Send4WC_Settings::base_url_is_allowed( $url );
+		$other   = Send4WC_Settings::base_url_is_allowed( 'http://169.254.169.254' );
+
+		remove_filter( 'send4wc_allow_development_hosts', '__return_true' );
+
+		$this->assertTrue( $allowed, $url . ' should be an allowed destination on a development site.' );
+		$this->assertFalse( $other, 'A development site still sends nowhere but Send4 and the developer\'s machine.' );
+	}
+
+	/**
+	 * A developer's machine, as the plugin's container names it.
+	 *
+	 * @return array<string,array{0:string}>
+	 */
+	public function developmentProvider() {
+		return array(
 			'a local docker-compose' => array( 'http://localhost:8090' ),
+			'the loopback address'   => array( 'http://127.0.0.1:9200' ),
 			'the host from Docker'   => array( 'http://host.docker.internal:8080' ),
+			'a .local name'          => array( 'http://app.send4.local' ),
 		);
 	}
 
@@ -144,7 +202,7 @@ class Send4WC_Destination_Allow_List_Test extends Send4WC_Test_Case {
 	 * @param string $url Approval link.
 	 * @return void
 	 */
-	public function test_it_follows_an_approval_link_on_send4_or_a_development_machine( $url ) {
+	public function test_it_follows_an_approval_link_on_send4( $url ) {
 		$this->assertTrue( Send4WC_Settings::authorize_url_is_allowed( $url ), $url . ' should be followed.' );
 	}
 
@@ -155,8 +213,39 @@ class Send4WC_Destination_Allow_List_Test extends Send4WC_Test_Case {
 	 */
 	public function allowedApprovalLinkProvider() {
 		return array(
-			'production'                       => array( 'https://app.send4.ai/connect/wordpress/wpconnect_abc123' ),
-			'a Send4 subdomain'                => array( 'https://app-staging.send4.ai/connect/wordpress/x' ),
+			'production'        => array( 'https://app.send4.ai/connect/wordpress/wpconnect_abc123' ),
+			'a Send4 subdomain' => array( 'https://app-staging.send4.ai/connect/wordpress/x' ),
+		);
+	}
+
+	/**
+	 * An approval link on a development machine is followed on a development
+	 * site, and nowhere else.
+	 *
+	 * @dataProvider developmentApprovalLinkProvider
+	 *
+	 * @param string $url Approval link.
+	 * @return void
+	 */
+	public function test_it_follows_a_development_approval_link_only_on_a_development_site( $url ) {
+		$this->assertFalse( Send4WC_Settings::authorize_url_is_allowed( $url ), $url . ' must not be followed on a production site.' );
+
+		add_filter( 'send4wc_allow_development_hosts', '__return_true' );
+
+		$followed = Send4WC_Settings::authorize_url_is_allowed( $url );
+
+		remove_filter( 'send4wc_allow_development_hosts', '__return_true' );
+
+		$this->assertTrue( $followed, $url . ' should be followed on a development site.' );
+	}
+
+	/**
+	 * Where a development Send4 app sends the browser to approve.
+	 *
+	 * @return array<string,array{0:string}>
+	 */
+	public function developmentApprovalLinkProvider() {
+		return array(
 			'a development app over https'     => array( 'https://app.send4.local/connect/wordpress/x' ),
 			'a development app over http'      => array( 'http://localhost:8080/connect/wordpress/x' ),
 			'the host as a container names it' => array( 'http://host.docker.internal:8080/connect/wordpress/x' ),

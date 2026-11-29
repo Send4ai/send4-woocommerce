@@ -63,6 +63,11 @@ Then open **WooCommerce → Send4** and press **Connect with Send4**. The store 
 app on the host's port 8080 unless `SEND4WC_API_BASE_URL` says otherwise (`.env`, see
 `.env.example`).
 
+A development address (`http://localhost`, `host.docker.internal`, `*.local`) is a destination
+only on a site that says it is a development site: `WP_ENVIRONMENT_TYPE` is `local` or
+`development`, or `SEND4WC_API_BASE_URL` pins one in `wp-config.php`. The compose file does both.
+On a production site such an address is refused, whatever the `send4wc_api_base_url` option says.
+
 `make order STATUS=processing` creates a test order and moves it to a status; `make queue`,
 `make run-queue`, `make sync` and `make status` show what the plugin is doing.
 
