@@ -443,6 +443,56 @@ class Send4WC_Delivery_Test extends Send4WC_Test_Case {
 	}
 
 	/**
+	 * Building an event runs other plugins' code. What one order's event
+	 * throws is that row's failure: it costs the row an attempt, and the order
+	 * queued behind it still goes in the same run.
+	 *
+	 * @return void
+	 */
+	public function test_an_error_thrown_for_one_order_does_not_stop_the_run() {
+		$bad  = $this->makeOrder();
+		$good = $this->makeOrder();
+
+		Send4WC_Delivery::queue( Send4WC_Order_Payload::reference( $bad, 'order.status.processing', true ), 'order.status.processing' );
+		Send4WC_Delivery::queue( Send4WC_Order_Payload::reference( $good, 'order.status.processing', true ), 'order.status.processing' );
+		// Both are due in the same second; the one that throws goes first.
+		$this->makeDue( $this->queueRows()[0] );
+
+		$bad_id = $bad->get_id();
+		$throw  = static function ( $event, $order ) use ( $bad_id ) {
+			if ( $order->get_id() === $bad_id ) {
+				throw new RuntimeException( 'Could not format the address of Jonas Jonaitis.' );
+			}
+
+			return $event;
+		};
+
+		add_filter( 'send4wc_order_event', $throw, 10, 2 );
+
+		$this->http->queueToken();
+		$this->http->queue202();
+
+		$summary = Send4WC_Delivery::process_queue();
+
+		remove_filter( 'send4wc_order_event', $throw, 10 );
+
+		$this->assertSame( 2, $summary['attempted'] );
+		$this->assertSame( 1, $summary['delivered'] );
+		$this->assertSame( 1, $summary['failed'] );
+
+		$row = $this->onlyQueueRow();
+
+		$this->assertSame( 'woo:' . $bad_id . ':order.status.processing', $row->event_id );
+		$this->assertSame( Send4WC_Queue::STATUS_PENDING, $row->status );
+		$this->assertSame( 1, (int) $row->attempts, 'The attempt is counted, so the row cannot come back for ever.' );
+		$this->assertGreaterThan( time(), strtotime( $row->next_attempt_at . ' UTC' ) );
+		$this->assertStringContainsString( 'RuntimeException', $row->last_error );
+		// The error's own wording may quote the order, so it is kept nowhere.
+		$this->assertStringNotContainsString( 'Jonas', $row->last_error );
+		$this->assertStringNotContainsString( 'Jonas', (string) wp_json_encode( Send4WC_Logger::entries() ) );
+	}
+
+	/**
 	 * A cancellation still has to end the runs its order started, so a deleted
 	 * order's lifecycle event goes anyway — with the order id and status, and
 	 * nothing about the buyer.

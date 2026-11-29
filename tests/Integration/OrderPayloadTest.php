@@ -164,6 +164,26 @@ class Send4WC_Order_Payload_Test extends Send4WC_Test_Case {
 	}
 
 	/**
+	 * A `send4wc_order_event` callback that forgets its return hands back
+	 * null. The event goes as it was built rather than not at all.
+	 *
+	 * @return void
+	 */
+	public function test_a_filter_that_returns_nothing_does_not_lose_the_event() {
+		$order = $this->makeOrder();
+
+		add_filter( 'send4wc_order_event', '__return_null' );
+
+		$event = Send4WC_Order_Payload::build( Send4WC_Order_Payload::reference( $order, 'order.status.processing', true ) );
+
+		remove_filter( 'send4wc_order_event', '__return_null' );
+
+		$this->assertIsArray( $event );
+		$this->assertSame( 'order.status.processing', $event['event']['topic'] );
+		$this->assertSame( '861234567', $event['customer']['phone_raw'] );
+	}
+
+	/**
 	 * Built when it is sent: an address corrected after the status change goes
 	 * as corrected.
 	 *

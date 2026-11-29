@@ -123,6 +123,13 @@ class Send4WC_Delivery {
 			return $summary;
 		}
 
+		// Orders are read through WooCommerce. With it not loaded — deactivated
+		// outside the Plugins screen, or its folder gone after a failed update —
+		// no event can be built, so the rows wait for it untouched.
+		if ( ! function_exists( 'wc_get_order' ) ) {
+			return $summary;
+		}
+
 		// Rows queued under another API client belong to another workspace.
 		// Send4 dedupes per client, so sending one here would be accepted as
 		// an order of the wrong account. Parked, never sent; retention
@@ -201,11 +208,20 @@ class Send4WC_Delivery {
 
 			++$summary['attempted'];
 
-			// The queue holds a reference; the event is built from the order as
-			// it is now (see Send4WC_Order_Payload).
-			$event = Send4WC_Order_Payload::build( Send4WC_Queue::envelope( $row ) );
+			try {
+				$result = self::attempt( $row, $client, $failure );
+			} catch ( Throwable $error ) {
+				// Building an event runs code this plugin does not control: a
+				// filter on the event, WooCommerce's getters and whatever is
+				// hooked on those. What it throws is this row's failure and
+				// costs it an attempt; it must not end the run for the rows
+				// behind it, or come back uncounted every time the lease ends.
+				self::record_thrown( $row, $error );
+				++$summary['failed'];
+				continue;
+			}
 
-			if ( is_wp_error( $event ) && Send4WC_Order_Payload::SUPERSEDED === $event->get_error_code() ) {
+			if ( is_wp_error( $result ) && Send4WC_Order_Payload::SUPERSEDED === $result->get_error_code() ) {
 				// Nothing went wrong: the order was cancelled first, and its own
 				// event ends whatever needs ending. Dropped, not parked, so it
 				// is neither counted as a failure nor offered for resending.
@@ -221,12 +237,12 @@ class Send4WC_Delivery {
 				continue;
 			}
 
-			if ( is_wp_error( $event ) ) {
-				Send4WC_Queue::record_permanent_failure( $row, $event->get_error_message() );
-				Send4WC_Settings::record_delivery( 'failed', $event->get_error_message() );
+			if ( is_wp_error( $result ) ) {
+				Send4WC_Queue::record_permanent_failure( $row, $result->get_error_message() );
+				Send4WC_Settings::record_delivery( 'failed', $result->get_error_message() );
 				Send4WC_Logger::log(
 					'warning',
-					'Order event not sent: ' . $event->get_error_code(),
+					'Order event not sent: ' . $result->get_error_code(),
 					array(
 						'topic'    => $row->topic,
 						'event_id' => $row->event_id,
@@ -236,9 +252,6 @@ class Send4WC_Delivery {
 				continue;
 			}
 
-			// A credential that can never work is the same answer for every
-			// row, and it is already known: no request needed to learn it.
-			$result  = null !== $failure ? $failure : $client->send_store_event( $event );
 			$context = array(
 				'topic'    => $row->topic,
 				'event_id' => $row->event_id,
@@ -297,6 +310,67 @@ class Send4WC_Delivery {
 		self::unschedule_when_idle();
 
 		return $summary;
+	}
+
+	/**
+	 * Build one row's event and send it.
+	 *
+	 * The queue holds a reference; the event is built from the order as it is
+	 * now (see Send4WC_Order_Payload).
+	 *
+	 * @param object                  $row     Queue row, already claimed.
+	 * @param Send4WC_Api_Client      $client  The client holding this run's token.
+	 * @param Send4WC_Api_Result|null $failure The answer every row gets when sign-in
+	 *                                         failed for good, null otherwise.
+	 * @return Send4WC_Api_Result|WP_Error Send4's answer, or why there was no event to send.
+	 * @throws Throwable Whatever code hooked on the order or the event threw.
+	 */
+	private static function attempt( $row, Send4WC_Api_Client $client, $failure ) {
+		$event = Send4WC_Order_Payload::build( Send4WC_Queue::envelope( $row ) );
+
+		if ( is_wp_error( $event ) ) {
+			return $event;
+		}
+
+		// A credential that can never work is the same answer for every row,
+		// and it is already known: no request needed to learn it.
+		return $failure instanceof Send4WC_Api_Result ? $failure : $client->send_store_event( $event );
+	}
+
+	/**
+	 * Record a row whose event threw while it was built or sent.
+	 *
+	 * Only the error's class and where it was thrown are kept. Its message is
+	 * somebody else's wording and may quote the order.
+	 *
+	 * @param object    $row   Queue row.
+	 * @param Throwable $error What was thrown.
+	 * @return void
+	 */
+	private static function record_thrown( $row, Throwable $error ) {
+		$message = sprintf(
+			/* translators: %s: the PHP error class, e.g. TypeError. */
+			__( 'An error on this site stopped the order event from being sent (%s).', 'send4-for-woocommerce' ),
+			get_class( $error )
+		);
+		$status = Send4WC_Queue::record_failure( $row, $message );
+		$failed = Send4WC_Queue::STATUS_FAILED === $status;
+
+		Send4WC_Settings::record_delivery( $failed ? 'failed' : 'queued', $message );
+		Send4WC_Logger::log(
+			'error',
+			$failed
+				? sprintf( 'Order event still failing on this site; giving up after %d attempts.', Send4WC_Queue::MAX_ATTEMPTS )
+				: 'An error on this site stopped an order event; rescheduled.',
+			array(
+				'topic'    => $row->topic,
+				'event_id' => $row->event_id,
+				'attempt'  => (int) $row->attempts + 1,
+				'error'    => get_class( $error ),
+				'at'       => basename( $error->getFile() ) . ':' . $error->getLine(),
+				'status'   => $failed ? 'failed' : 'queued',
+			)
+		);
 	}
 
 	/**

@@ -196,7 +196,22 @@ class Send4WC_Order_Payload {
 		 * @param array    $event The event.
 		 * @param WC_Order $order The order.
 		 */
-		return apply_filters( 'send4wc_order_event', $event, $order );
+		return self::filtered( apply_filters( 'send4wc_order_event', $event, $order ), $event );
+	}
+
+	/**
+	 * What a filter made of the event, or the event as it was built.
+	 *
+	 * A callback that forgets its return hands back null, and one written for
+	 * another filter can hand back anything. The event as built is better than
+	 * none, and better than a value the request cannot carry.
+	 *
+	 * @param mixed $filtered What the callbacks returned.
+	 * @param array $event    The event before they ran.
+	 * @return array
+	 */
+	private static function filtered( $filtered, array $event ) {
+		return is_array( $filtered ) ? $filtered : $event;
 	}
 
 	/**
