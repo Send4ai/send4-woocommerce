@@ -146,4 +146,39 @@ class Send4WC_Connect_Secret_Test extends Send4WC_Test_Case {
 		$this->assertFalse( Send4WC_Settings::is_client_secret( null ) );
 		$this->assertFalse( Send4WC_Settings::is_client_secret( array( self::REAL_SECRET ) ) );
 	}
+
+	/**
+	 * The stored connection is read as strings whatever is in the option. An
+	 * array where the secret belongs, in an option edited by hand, used to
+	 * be handed on as the secret.
+	 *
+	 * @return void
+	 */
+	public function test_a_stored_connection_of_the_wrong_types_reads_as_not_set() {
+		update_option(
+			Send4WC_Settings::CONNECTION_OPTION,
+			array(
+				'client_id'     => 'client-1',
+				'client_secret' => array( self::REAL_SECRET ),
+				'client_name'   => null,
+				'connected_at'  => 1700000000,
+			)
+		);
+
+		$this->assertSame(
+			array(
+				'client_id'      => 'client-1',
+				'client_secret'  => '',
+				'client_name'    => '',
+				'connected_at'   => '1700000000',
+				'connect_id'     => '',
+				'connect_secret' => '',
+			),
+			Send4WC_Settings::connection()
+		);
+
+		update_option( Send4WC_Settings::CONNECTION_OPTION, 'not an array' );
+
+		$this->assertSame( '', Send4WC_Settings::connection()['client_id'] );
+	}
 }
