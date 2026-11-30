@@ -55,6 +55,10 @@ class Send4WC_Plugin {
 		Send4WC_Cron::boot();
 		Send4WC_Store_Sync::boot();
 
+		// Not behind is_admin() either: WordPress runs its Site Health tests
+		// from a weekly cron event as well as from the screen.
+		Send4WC_Site_Health::boot();
+
 		if ( is_admin() ) {
 			$this->admin = new Send4WC_Admin();
 			$this->admin->boot();
