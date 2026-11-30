@@ -163,7 +163,7 @@ class Send4WC_Uninstall_Test extends Send4WC_Test_Case {
 			DAY_IN_SECONDS
 		);
 		set_transient( Send4WC_Api_Client::SIGN_IN_COOLDOWN, array( 'until' => time() + 30 ), 30 );
-		set_transient( Send4WC_Admin::HANDSHAKE_CACHE, array( 'client' => array( 'name' => 'Baldai UAB' ) ), 300 );
+		set_transient( Send4WC_Connection::HANDSHAKE_CACHE, array( 'client' => array( 'name' => 'Baldai UAB' ) ), 300 );
 
 		// Queues the row, the every-minute event and the async action.
 		$this->assertTrue( Send4WC_Delivery::queue( $this->reference( 1001 ), 'order.status.processing' ) );
@@ -183,7 +183,7 @@ class Send4WC_Uninstall_Test extends Send4WC_Test_Case {
 		$rows = $this->leftoverOptionNames();
 		$this->assertContains( '_transient_' . Send4WC_Api_Client::TOKEN_TRANSIENT, $rows );
 		$this->assertContains( '_transient_' . Send4WC_Api_Client::SIGN_IN_COOLDOWN, $rows );
-		$this->assertContains( '_transient_' . Send4WC_Admin::HANDSHAKE_CACHE, $rows );
+		$this->assertContains( '_transient_' . Send4WC_Connection::HANDSHAKE_CACHE, $rows );
 
 		$this->assertCount( 1, $this->queueRows() );
 		$this->assertNotFalse( wp_next_scheduled( Send4WC_Cron::HOOK ) );
@@ -473,7 +473,7 @@ class Send4WC_Uninstall_Test extends Send4WC_Test_Case {
 		return array(
 			'the access token'     => array( Send4WC_Api_Client::TOKEN_TRANSIENT, 'Send4WC_Api_Client::TOKEN_TRANSIENT' ),
 			'the sign-in cooldown' => array( Send4WC_Api_Client::SIGN_IN_COOLDOWN, 'Send4WC_Api_Client::SIGN_IN_COOLDOWN' ),
-			'the handshake cache'  => array( Send4WC_Admin::HANDSHAKE_CACHE, 'Send4WC_Admin::HANDSHAKE_CACHE' ),
+			'the handshake cache'  => array( Send4WC_Connection::HANDSHAKE_CACHE, 'Send4WC_Connection::HANDSHAKE_CACHE' ),
 			'the notices'          => array( Send4WC_Admin::NOTICE_PREFIX, 'Send4WC_Admin::NOTICE_PREFIX' ),
 		);
 	}

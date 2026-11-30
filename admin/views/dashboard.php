@@ -97,7 +97,7 @@ $send4wc_bar_account = $data['account'];
 								<?php endif; ?>
 							<?php elseif ( $send4wc_failing ) : ?>
 								<div class="send4wc-notice <?php echo 'rejected' === $send4wc_state ? 'send4wc-notice--error' : 'send4wc-notice--warn'; ?> send4wc-notice--inline">
-									<p><strong><?php echo esc_html( Send4WC_Admin::outage_message( $send4wc_state ) ); ?></strong></p>
+									<p><strong><?php echo esc_html( Send4WC_Connection::outage_message( $send4wc_state ) ); ?></strong></p>
 									<p><?php echo esc_html( is_wp_error( $handshake ) ? $handshake->get_error_message() : '' ); ?></p>
 								</div>
 							<?php endif; ?>

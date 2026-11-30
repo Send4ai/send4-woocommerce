@@ -157,7 +157,7 @@ class Send4WC_Store_Sync_Test extends Send4WC_Test_Case {
 		$this->http->queueToken();
 		$this->http->queueStoreSaved();
 
-		$result = Send4WC_Admin::establish_connection( 'new-client', 'secret_' . str_repeat( 'a', 48 ) );
+		$result = Send4WC_Connection::establish_connection( 'new-client', 'secret_' . str_repeat( 'a', 48 ) );
 
 		$this->assertIsArray( $result );
 		$this->assertCount( 1, $this->http->requestsTo( '/api/integrations/wordpress/store' ) );

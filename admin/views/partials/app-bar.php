@@ -6,7 +6,7 @@
  *
  * @var Send4WC_Admin $admin
  * @var string      $send4wc_bar_title   Breadcrumb leaf, e.g. "Dashboard".
- * @var string      $send4wc_bar_state   A Send4WC_Admin::connection_state() value.
+ * @var string      $send4wc_bar_state   A Send4WC_Connection::connection_state() value.
  * @var string      $send4wc_bar_account Account name for the pill.
  */
 

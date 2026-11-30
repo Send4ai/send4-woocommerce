@@ -149,12 +149,12 @@ class Send4WC_Admin_Outage_Test extends Send4WC_Test_Case {
 	 */
 	private function rememberConnected( $name = 'Baldai UAB' ) {
 		set_transient(
-			Send4WC_Admin::HANDSHAKE_CACHE,
+			Send4WC_Connection::HANDSHAKE_CACHE,
 			array(
 				'client' => array( 'name' => $name ),
 				'store'  => Send4WC_Settings::store_topics(),
 			),
-			Send4WC_Admin::HANDSHAKE_CACHE_S
+			Send4WC_Connection::HANDSHAKE_CACHE_S
 		);
 	}
 
@@ -169,21 +169,19 @@ class Send4WC_Admin_Outage_Test extends Send4WC_Test_Case {
 	public function test_a_failed_handshake_is_remembered_for_a_minute() {
 		$this->http->queueTimeout();
 
-		$admin = new Send4WC_Admin();
-
-		$this->assertWPError( $admin->handshake( false ) );
+		$this->assertWPError( Send4WC_Connection::handshake( false ) );
 		$this->assertSame( 1, $this->http->requestCount() );
 
 		// Nothing queued: another request would fail the recorder anyway, but
 		// the count says it outright.
-		$again = $admin->handshake( false );
+		$again = Send4WC_Connection::handshake( false );
 
 		$this->assertWPError( $again );
 		$this->assertSame( 'http_request_failed', $again->get_error_code() );
 		$this->assertSame( 1, $this->http->requestCount(), 'A cached failure must not be asked again.' );
 
-		$expires = (int) get_option( '_transient_timeout_' . Send4WC_Admin::HANDSHAKE_CACHE );
-		$this->assertLessThanOrEqual( time() + Send4WC_Admin::HANDSHAKE_FAILURE_S, $expires );
+		$expires = (int) get_option( '_transient_timeout_' . Send4WC_Connection::HANDSHAKE_CACHE );
+		$this->assertLessThanOrEqual( time() + Send4WC_Connection::HANDSHAKE_FAILURE_S, $expires );
 	}
 
 	/**
@@ -195,13 +193,13 @@ class Send4WC_Admin_Outage_Test extends Send4WC_Test_Case {
 	public function test_a_remembered_failure_keeps_its_status() {
 		$this->http->queueTokenRejected( 401 );
 
-		( new Send4WC_Admin() )->handshake( false );
+		Send4WC_Connection::handshake( false );
 
-		$cached = Send4WC_Admin::cached_handshake();
+		$cached = Send4WC_Connection::cached_handshake();
 
 		$this->assertWPError( $cached );
 		$this->assertSame( 'send4wc_token_rejected', $cached->get_error_code() );
-		$this->assertSame( 'rejected', Send4WC_Admin::connection_state( $cached ) );
+		$this->assertSame( 'rejected', Send4WC_Connection::connection_state( $cached ) );
 	}
 
 	/**
@@ -213,7 +211,7 @@ class Send4WC_Admin_Outage_Test extends Send4WC_Test_Case {
 	public function test_drawing_the_screen_waits_less_than_a_button_press() {
 		$this->http->queueTimeout();
 
-		( new Send4WC_Admin() )->handshake( false );
+		Send4WC_Connection::handshake( false );
 
 		$this->assertSame( Send4WC_Api_Client::TIMEOUT_SCREEN, $this->http->requests()[0]['args']['timeout'] );
 		$this->assertLessThan( Send4WC_Api_Client::TIMEOUT_INTERACTIVE, Send4WC_Api_Client::TIMEOUT_SCREEN );
@@ -227,7 +225,7 @@ class Send4WC_Admin_Outage_Test extends Send4WC_Test_Case {
 	 */
 	public function test_test_connection_ignores_a_remembered_failure() {
 		$this->http->queueTimeout();
-		( new Send4WC_Admin() )->handshake( false );
+		Send4WC_Connection::handshake( false );
 
 		$this->http->reset();
 		$this->http->queueToken();
@@ -237,7 +235,7 @@ class Send4WC_Admin_Outage_Test extends Send4WC_Test_Case {
 
 		$this->assertStringContainsString( 'send4wc_notice=success', $destination );
 		$this->assertSame( Send4WC_Api_Client::TIMEOUT_INTERACTIVE, $this->http->requests()[0]['args']['timeout'] );
-		$this->assertIsArray( Send4WC_Admin::cached_handshake(), 'The success replaces the remembered failure.' );
+		$this->assertIsArray( Send4WC_Connection::cached_handshake(), 'The success replaces the remembered failure.' );
 	}
 
 	/**
@@ -252,7 +250,7 @@ class Send4WC_Admin_Outage_Test extends Send4WC_Test_Case {
 
 		$this->post( 'send4wc_test' );
 
-		$this->assertWPError( Send4WC_Admin::cached_handshake() );
+		$this->assertWPError( Send4WC_Connection::cached_handshake() );
 	}
 
 	/**
@@ -265,7 +263,7 @@ class Send4WC_Admin_Outage_Test extends Send4WC_Test_Case {
 		$this->http->queueToken();
 		$this->http->queueHandshake( array( 'order.status.ready-for-delivery' ), 'Baldai UAB', array( 'order.status.cancelled' ) );
 
-		$this->assertIsArray( ( new Send4WC_Admin() )->handshake( false ) );
+		$this->assertIsArray( Send4WC_Connection::handshake( false ) );
 
 		$topics = Send4WC_Settings::store_topics();
 
@@ -287,7 +285,7 @@ class Send4WC_Admin_Outage_Test extends Send4WC_Test_Case {
 
 		$this->sendFourIsDown();
 
-		( new Send4WC_Admin() )->handshake( false );
+		Send4WC_Connection::handshake( false );
 		$this->post( 'send4wc_test' );
 
 		$this->assertSame( $before, Send4WC_Settings::store_topics() );
@@ -301,20 +299,20 @@ class Send4WC_Admin_Outage_Test extends Send4WC_Test_Case {
 	 * @return void
 	 */
 	public function test_it_tells_an_outage_from_a_refusal() {
-		$this->assertSame( 'unreachable', Send4WC_Admin::connection_state( new WP_Error( 'http_request_failed', 'timed out' ) ) );
-		$this->assertSame( 'unreachable', Send4WC_Admin::connection_state( new WP_Error( 'send4wc_token_rejected', 'x', array( 'status' => 500 ) ) ) );
-		$this->assertSame( 'unreachable', Send4WC_Admin::connection_state( new WP_Error( 'send4wc_token_rejected', 'x', array( 'status' => 429 ) ) ) );
-		$this->assertSame( 'unreachable', Send4WC_Admin::connection_state( new WP_Error( 'send4wc_handshake_failed', 'x' ) ) );
-		$this->assertSame( 'rejected', Send4WC_Admin::connection_state( new WP_Error( 'send4wc_token_rejected', 'x', array( 'status' => 401 ) ) ) );
-		$this->assertSame( 'rejected', Send4WC_Admin::connection_state( new WP_Error( 'send4wc_token_rejected', 'x', array( 'status' => 400 ) ) ) );
-		$this->assertSame( 'rejected', Send4WC_Admin::connection_state( new WP_Error( 'send4wc_missing_ability', 'x' ) ) );
-		$this->assertSame( 'rejected', Send4WC_Admin::connection_state( new WP_Error( 'send4wc_bad_destination', 'x' ) ) );
-		$this->assertSame( 'connected', Send4WC_Admin::connection_state( array( 'client' => array() ) ) );
-		$this->assertSame( 'unchecked', Send4WC_Admin::connection_state( null ) );
+		$this->assertSame( 'unreachable', Send4WC_Connection::connection_state( new WP_Error( 'http_request_failed', 'timed out' ) ) );
+		$this->assertSame( 'unreachable', Send4WC_Connection::connection_state( new WP_Error( 'send4wc_token_rejected', 'x', array( 'status' => 500 ) ) ) );
+		$this->assertSame( 'unreachable', Send4WC_Connection::connection_state( new WP_Error( 'send4wc_token_rejected', 'x', array( 'status' => 429 ) ) ) );
+		$this->assertSame( 'unreachable', Send4WC_Connection::connection_state( new WP_Error( 'send4wc_handshake_failed', 'x' ) ) );
+		$this->assertSame( 'rejected', Send4WC_Connection::connection_state( new WP_Error( 'send4wc_token_rejected', 'x', array( 'status' => 401 ) ) ) );
+		$this->assertSame( 'rejected', Send4WC_Connection::connection_state( new WP_Error( 'send4wc_token_rejected', 'x', array( 'status' => 400 ) ) ) );
+		$this->assertSame( 'rejected', Send4WC_Connection::connection_state( new WP_Error( 'send4wc_missing_ability', 'x' ) ) );
+		$this->assertSame( 'rejected', Send4WC_Connection::connection_state( new WP_Error( 'send4wc_bad_destination', 'x' ) ) );
+		$this->assertSame( 'connected', Send4WC_Connection::connection_state( array( 'client' => array() ) ) );
+		$this->assertSame( 'unchecked', Send4WC_Connection::connection_state( null ) );
 
 		Send4WC_Settings::disconnect();
 
-		$this->assertSame( 'disconnected', Send4WC_Admin::connection_state( new WP_Error( 'http_request_failed', 'timed out' ) ) );
+		$this->assertSame( 'disconnected', Send4WC_Connection::connection_state( new WP_Error( 'http_request_failed', 'timed out' ) ) );
 	}
 
 	// ── What the screen says during an outage ───────────────────────────────
@@ -503,7 +501,7 @@ class Send4WC_Admin_Outage_Test extends Send4WC_Test_Case {
 
 		$this->http->queueTokenRejected( 401 );
 
-		$result = Send4WC_Admin::establish_connection( 'typo-id', 'secret_typo' . str_repeat( 'x', 44 ) );
+		$result = Send4WC_Connection::establish_connection( 'typo-id', 'secret_typo' . str_repeat( 'x', 44 ) );
 
 		$this->assertWPError( $result );
 
@@ -534,7 +532,7 @@ class Send4WC_Admin_Outage_Test extends Send4WC_Test_Case {
 		);
 		$this->http->queueTokenRejected( 401 );
 
-		$result = Send4WC_Admin::establish_connection( 'new-id', 'new-secret' );
+		$result = Send4WC_Connection::establish_connection( 'new-id', 'new-secret' );
 
 		$this->assertWPError( $result );
 		$this->assertStringEndsWith( '/api/v2/auth/token', $this->http->requests()[0]['url'] );
@@ -567,7 +565,7 @@ class Send4WC_Admin_Outage_Test extends Send4WC_Test_Case {
 		$this->http->queueToken( 'stored-token' );
 		$this->http->queueStoreSaved();
 
-		$result = Send4WC_Admin::establish_connection( 'new-id', 'new-secret' );
+		$result = Send4WC_Connection::establish_connection( 'new-id', 'new-secret' );
 
 		$this->assertIsArray( $result );
 
@@ -587,7 +585,7 @@ class Send4WC_Admin_Outage_Test extends Send4WC_Test_Case {
 		$this->assertSame( 'Bearer stored-token', $pushes[0]['headers']['Authorization'] );
 		$this->assertNotSame( '', Send4WC_Settings::store_sync()['at'] );
 
-		$this->assertSame( 'New Workspace', Send4WC_Admin::cached_handshake()['client']['name'] );
+		$this->assertSame( 'New Workspace', Send4WC_Connection::cached_handshake()['client']['name'] );
 	}
 
 	/**

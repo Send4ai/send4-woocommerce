@@ -214,7 +214,7 @@ class Send4WC_Queue_Connection_Test extends Send4WC_Test_Case {
 		$this->http->queueToken( 'workspace-b-token' );
 		$this->http->queueStoreSaved();
 
-		$this->assertIsArray( Send4WC_Admin::establish_connection( 'workspace-b', 'another-secret' ) );
+		$this->assertIsArray( Send4WC_Connection::establish_connection( 'workspace-b', 'another-secret' ) );
 
 		$this->assertSame( 'workspace-b', Send4WC_Settings::connection()['client_id'] );
 		$this->assertSame( 'test-client-id', $this->onlyQueueRow()->client_id, 'The order event belongs to the account it was queued for.' );
@@ -238,7 +238,7 @@ class Send4WC_Queue_Connection_Test extends Send4WC_Test_Case {
 
 		$this->http->queueTokenRejected( 401 );
 
-		$this->assertWPError( Send4WC_Admin::establish_connection( 'typo-id', 'typo-secret' ) );
+		$this->assertWPError( Send4WC_Connection::establish_connection( 'typo-id', 'typo-secret' ) );
 		$this->assertSame( 'test-client-id', Send4WC_Settings::connection()['client_id'] );
 
 		$after = $this->onlyQueueRow();

@@ -25,7 +25,7 @@ class Send4WC_Admin_Dashboard {
 	 * @return array<string,mixed>
 	 */
 	public static function build( $handshake ): array {
-		$state      = Send4WC_Admin::connection_state( $handshake );
+		$state      = Send4WC_Connection::connection_state( $handshake );
 		$topics     = Send4WC_Settings::store_topics();
 		$has_queue  = Send4WC_Queue::table_exists();
 		$statuses   = function_exists( 'wc_get_order_statuses' ) ? wc_get_order_statuses() : array();

@@ -152,7 +152,7 @@ class Send4WC_Cli_Connect_Test extends Send4WC_Test_Case {
 	public function test_connecting_reports_the_store_and_refreshes_the_screens() {
 		$this->wantTopics( array( 'order.status.completed' ) );
 		set_transient(
-			Send4WC_Admin::HANDSHAKE_CACHE,
+			Send4WC_Connection::HANDSHAKE_CACHE,
 			array(
 				'client' => array( 'name' => 'Old Workspace' ),
 				'store'  => array(
@@ -185,7 +185,7 @@ class Send4WC_Cli_Connect_Test extends Send4WC_Test_Case {
 		$this->assertArrayHasKey( 'statuses', $pushes[0]['body'] );
 		$this->assertNotSame( '', Send4WC_Settings::store_sync()['at'] );
 
-		$this->assertSame( 'New Workspace', Send4WC_Admin::cached_handshake()['client']['name'] );
+		$this->assertSame( 'New Workspace', Send4WC_Connection::cached_handshake()['client']['name'] );
 		$this->assertSame( array( 'order.status.processing' ), Send4WC_Settings::store_topics()['start_topics'] );
 
 		$this->assertSame( 'success', WP_CLI::$output[0][0] );
