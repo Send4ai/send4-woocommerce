@@ -76,7 +76,11 @@ class Send4WC_Privacy_Test extends Send4WC_Test_Case {
 		require_once ABSPATH . 'wp-admin/includes/class-wp-privacy-policy-content.php';
 
 		$registered = new ReflectionProperty( 'WP_Privacy_Policy_Content', 'policy_content' );
-		$registered->setAccessible( true );
+
+		// Needed before PHP 8.1, without effect since, and deprecated in 8.5.
+		if ( PHP_VERSION_ID < 80100 ) {
+			$registered->setAccessible( true );
+		}
 		$before = $registered->getValue();
 
 		// Only ours, inside wp-admin's admin_init, where WordPress accepts it.
