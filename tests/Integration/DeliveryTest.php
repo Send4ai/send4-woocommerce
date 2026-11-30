@@ -244,6 +244,39 @@ class Send4WC_Delivery_Test extends Send4WC_Test_Case {
 	}
 
 	/**
+	 * A filter can put something in the event that JSON cannot write: INF,
+	 * NAN. Sent anyway the body was empty, Send4 answered 422, and the screen
+	 * said Send4 had refused the order event.
+	 *
+	 * @return void
+	 */
+	public function test_an_event_that_cannot_be_written_as_json_is_not_sent() {
+		add_filter(
+			'send4wc_order_event',
+			static function ( $event ) {
+				$event['ratio'] = INF;
+
+				return $event;
+			}
+		);
+
+		$this->queueEvent( $this->makeOrder() );
+		$this->http->queueToken();
+
+		$summary = Send4WC_Delivery::process_queue();
+
+		$this->assertSame( 1, $summary['failed'] );
+		$this->assertCount( 0, $this->http->requestsTo( self::STORE_EVENTS ) );
+
+		// Nothing to retry: it cannot be written on the next attempt either.
+		$row = $this->onlyQueueRow();
+
+		$this->assertSame( Send4WC_Queue::STATUS_PERMANENT, $row->status );
+		$this->assertSame( 'The request could not be written as JSON, so it was not sent.', $row->last_error );
+		$this->assertSame( 'failed', Send4WC_Settings::delivery_status()['status'] );
+	}
+
+	/**
 	 * A hand-made API key does not tell Send4 which store an order belongs to.
 	 * Every event would get the same 409, so it is parked with
 	 * Send4's own words, which say to reconnect.

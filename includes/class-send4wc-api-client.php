@@ -43,6 +43,11 @@ class Send4WC_Api_Client {
 	 */
 	const SIGN_IN_COOLDOWN = 'send4wc_sign_in_cooldown';
 
+	/**
+	 * Error code for a request body that could not be written as JSON.
+	 */
+	const UNENCODABLE = 'send4wc_unencodable';
+
 	/** Re-exchange this many seconds before the token actually expires. */
 	const TOKEN_SAFETY_MARGIN = 300;
 
@@ -714,7 +719,10 @@ class Send4WC_Api_Client {
 	 */
 	private function interpret_store_event( $response ) {
 		if ( is_wp_error( $response ) ) {
-			return new Send4WC_Api_Result( Send4WC_Api_Result::TRANSIENT, 0, $response->get_error_message() );
+			// What cannot be written as JSON now cannot be on the next attempt.
+			$outcome = self::UNENCODABLE === $response->get_error_code() ? Send4WC_Api_Result::PERMANENT : Send4WC_Api_Result::TRANSIENT;
+
+			return new Send4WC_Api_Result( $outcome, 0, $response->get_error_message() );
 		}
 
 		$code = (int) wp_remote_retrieve_response_code( $response );
@@ -1008,8 +1016,17 @@ class Send4WC_Api_Client {
 
 		if ( null !== $body ) {
 			if ( $json ) {
+				$encoded = wp_json_encode( $body );
+
+				if ( false === $encoded ) {
+					// Sent empty, this would come back as a 422 and be recorded as
+					// Send4 refusing the order event, when it is this site that
+					// could not write it down: a filter put INF or NAN in it.
+					return new WP_Error( self::UNENCODABLE, __( 'The request could not be written as JSON, so it was not sent.', 'send4-for-woocommerce' ) );
+				}
+
 				$args['headers']['Content-Type'] = 'application/json';
-				$args['body']                    = wp_json_encode( $body );
+				$args['body']                    = $encoded;
 			} else {
 				$args['body'] = $body;
 			}
