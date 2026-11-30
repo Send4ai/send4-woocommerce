@@ -71,18 +71,18 @@ On a production site such an address is refused, whatever the `send4wc_api_base_
 `make order STATUS=processing` creates a test order and moves it to a status; `make queue`,
 `make run-queue`, `make sync` and `make status` show what the plugin is doing.
 
-## Tests
+## Tests and pull requests
 
 ```bash
-make test             # PHPUnit on PHP 8.3, single site
-make test-php74       # the PHP 7.4 leg CI runs
-make test-multisite   # the multisite leg
 make lint             # PHPCS + PHPStan
+make test             # PHPUnit on PHP 8.3, single site
+make test-php74       # the same suite on PHP 7.4
+make test-multisite   # the same suite as a multisite network
 ```
 
-The suite runs against a real WordPress and a real WooCommerce (installed by Composer from
-WPackagist into `tests/plugins/`), in a container, against the compose file's MariaDB. PHPStan
-reads WooCommerce from `php-stubs/woocommerce-stubs`.
+[CONTRIBUTING.md](CONTRIBUTING.md) has the rest: what CI runs, how to reproduce the leg on the
+oldest WordPress and WooCommerce the plugin supports, and what the code has to hold to. A security
+problem goes through [SECURITY.md](SECURITY.md), not an issue.
 
 ## Releasing
 
@@ -101,6 +101,9 @@ A pushed `v*` tag is a release (`.github/workflows/release.yml`).
    reviewer get.
 4. The `wordpress-org` job commits the same zip to the WordPress.org SVN. It is **skipped** until
    the repository variable `WPORG_PUBLISH` is `true`, which is set once the plugin is approved.
+   Once it is, add the plugin's support forum to `.github/ISSUE_TEMPLATE/config.yml` and to
+   `CONTRIBUTING.md`, so a question about using the plugin has somewhere to go that is not an
+   issue.
 
 ⚠️ The WordPress.org slug comes from the `Plugin Name` header at submission and never changes:
 submit with `Plugin Name: Send4 for WooCommerce`, which gives `send4-for-woocommerce`.
