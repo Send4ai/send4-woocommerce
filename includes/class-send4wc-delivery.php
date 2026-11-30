@@ -333,7 +333,9 @@ class Send4WC_Delivery {
 	 *
 	 * @param array<int,object> $rows  The first batch, already fetched.
 	 * @param int               $limit Rows per batch.
+	 * @phpstan-param array<int,Send4WCQueueRow> $rows
 	 * @return Generator<int,object>
+	 * @phpstan-return Generator<int,Send4WCQueueRow>
 	 */
 	private static function due_rows( array $rows, $limit ): Generator {
 		$seen = array();
@@ -363,6 +365,7 @@ class Send4WC_Delivery {
 	 * now (see Send4WC_Order_Payload).
 	 *
 	 * @param object                  $row     Queue row, already claimed.
+	 * @phpstan-param Send4WCQueueRow $row
 	 * @param Send4WC_Api_Client      $client  The client holding this run's token.
 	 * @param Send4WC_Api_Result|null $failure The answer every row gets when sign-in
 	 *                                         failed for good, null otherwise.
@@ -388,6 +391,7 @@ class Send4WC_Delivery {
 	 * somebody else's wording and may quote the order.
 	 *
 	 * @param object    $row   Queue row.
+	 * @phpstan-param Send4WCQueueRow $row
 	 * @param Throwable $error What was thrown.
 	 * @return void
 	 */

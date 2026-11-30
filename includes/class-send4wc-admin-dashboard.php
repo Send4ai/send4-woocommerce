@@ -42,7 +42,7 @@ class Send4WC_Admin_Dashboard {
 
 		return array(
 			'state'          => $state,
-			'account'        => 'connected' === $state && isset( $handshake['client']['name'] ) ? (string) $handshake['client']['name'] : '',
+			'account'        => 'connected' === $state && is_array( $handshake ) && isset( $handshake['client']['name'] ) ? (string) $handshake['client']['name'] : '',
 			'start_topics'   => self::describe( $topics['start_topics'], $labels ),
 			'ending_topics'  => self::describe( array_values( array_diff( $topics['lifecycle_topics'], $topics['start_topics'] ) ), $labels ),
 			'topics_at'      => $topics['refreshed_at'],

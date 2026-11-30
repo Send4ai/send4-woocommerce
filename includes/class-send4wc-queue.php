@@ -247,6 +247,7 @@ class Send4WC_Queue {
 	 * lease runs out the row is simply due again.
 	 *
 	 * @param object $row Row as returned by due().
+	 * @phpstan-param Send4WCQueueRow $row
 	 * @return bool True when this worker now owns the row.
 	 */
 	public static function claim( $row ): bool {
@@ -355,6 +356,7 @@ class Send4WC_Queue {
 	 * @param string $event_id  `woo:{order}:{topic}`.
 	 * @param string $client_id Owning client.
 	 * @return object|null
+	 * @phpstan-return Send4WCQueueRow|null
 	 */
 	public static function find_by_event_id( $event_id, $client_id ) {
 		global $wpdb;
@@ -372,6 +374,7 @@ class Send4WC_Queue {
 	 *
 	 * @param int $limit Maximum rows.
 	 * @return array<int,object>
+	 * @phpstan-return array<int,Send4WCQueueRow>
 	 */
 	public static function due( $limit = 20 ): array {
 		global $wpdb;
@@ -397,6 +400,7 @@ class Send4WC_Queue {
 	 *
 	 * @param int $limit Maximum rows.
 	 * @return array<int,object>
+	 * @phpstan-return array<int,Send4WCQueueRow>
 	 */
 	public static function all( $limit = 50 ): array {
 		global $wpdb;
@@ -419,6 +423,7 @@ class Send4WC_Queue {
 	 * @param int $after_id Row id to start after; 0 for the beginning.
 	 * @param int $limit    Maximum rows.
 	 * @return array<int,object>
+	 * @phpstan-return array<int,Send4WCQueueRow>
 	 */
 	public static function after( $after_id, $limit = 500 ): array {
 		global $wpdb;
@@ -462,6 +467,7 @@ class Send4WC_Queue {
 	 * The envelope stored on a row.
 	 *
 	 * @param object $row Queue row.
+	 * @phpstan-param Send4WCQueueRow $row
 	 * @return array
 	 */
 	public static function envelope( $row ): array {
@@ -474,6 +480,7 @@ class Send4WC_Queue {
 	 * Record a failed attempt and schedule the next one.
 	 *
 	 * @param object $row         Queue row.
+	 * @phpstan-param Send4WCQueueRow $row
 	 * @param string $error       Failure detail.
 	 * @param int    $retry_after Seconds Send4 asked us to wait; the longer of this and the backoff wins.
 	 * @return string The row's new status: pending, or failed once the attempts are used up.
@@ -507,6 +514,7 @@ class Send4WC_Queue {
 	 * Flag a row that will never succeed as it stands.
 	 *
 	 * @param object $row   Queue row.
+	 * @phpstan-param Send4WCQueueRow $row
 	 * @param string $error Failure detail.
 	 * @return void
 	 */
