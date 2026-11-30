@@ -22,6 +22,7 @@ A store that sells sofas, fridges, heat pumps or kitchens has to agree a deliver
 * Retries for about a day and a half if Send4 is briefly unreachable, so an order is never lost.
 * Tells Send4 your order statuses and product categories, so you pick them by name when you build the flow, and a flow can start only for orders in the categories you choose.
 * Warns you when your checkout lets a buyer leave the phone number empty, because such an order cannot be texted.
+* Reports on **Tools → Site Health** when orders are waiting and WordPress's scheduled tasks are not running, the usual reason an order is not sent.
 * Works with WooCommerce's own order tables (HPOS) and with the Cart and Checkout blocks.
 
 **You need a Send4 account and a number to text from.** Send4 is a paid service; this plugin is the WooCommerce half of it. Send4 texts your buyers through your own Twilio or Vonage account, which you connect in Send4.
@@ -72,6 +73,10 @@ No. The status change only writes a row to a queue in your database; the order i
 
 The order waits in a table in your database and is retried on a backoff — at once, then after a minute, five minutes, fifteen, an hour, and every six hours for about a day and a half. Send4 keeps one event per order and status, so a buyer cannot be texted twice for one.
 
+= An order was not sent. Where do I look? =
+
+**WooCommerce → Send4** lists the order events that are waiting or failed, each with the reason, and can send them again. **Tools → Site Health** says whether the store is connected and whether orders are waiting with nothing sending them, which usually means WP-Cron is not running on the site. Its Info tab has a Send4 for WooCommerce section to copy into a support request; the copy leaves your account name out.
+
 = Which number are my buyers texted from? =
 
 One you connect in Send4. Send4 sends through your own Twilio or Vonage account: add the account's keys under **Settings → Integrations → Provider credentials** in Send4, add the phone number under **Settings → Phones**, and put the reply addresses Send4 shows you into your Twilio or Vonage console so that answers come back. The account, the number and what they cost are yours, and so are the rules your country sets for business texting.
@@ -87,4 +92,4 @@ Yes. The plugin reads orders only through WooCommerce's own functions, so it wor
 == Changelog ==
 
 = 0.1.0 =
-* First release: order events for the statuses Send4 asks for, cancellations and refunds that end a conversation, a retry queue, the store's statuses and categories for Send4's flow builder, and the WooCommerce → Send4 screen.
+* First release: order events for the statuses Send4 asks for, cancellations and refunds that end a conversation, a retry queue, the store's statuses and categories for Send4's flow builder, the WooCommerce → Send4 screen, and two Site Health tests.
