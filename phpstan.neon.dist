@@ -5,7 +5,15 @@ includes:
     - phpstan-baseline.neon
 
 parameters:
-    level: 5
+    # Level 6: every parameter, property and return value has a type. The one
+    # thing left out is the value type of every array: most arrays here are
+    # WordPress options and hook payloads, and writing array<string, mixed> on
+    # each of them would add words without adding a check.
+    level: 6
+
+    ignoreErrors:
+        -
+            identifier: missingType.iterableValue
 
     paths:
         - send4-for-woocommerce.php

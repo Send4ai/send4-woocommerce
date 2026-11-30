@@ -22,7 +22,7 @@ class Send4WC_Cli {
 	 *
 	 * @return void
 	 */
-	public static function register() {
+	public static function register(): void {
 		WP_CLI::add_command( 'send4wc', __CLASS__ );
 	}
 
@@ -52,7 +52,7 @@ class Send4WC_Cli {
 	 * @param array $assoc_args Flags.
 	 * @return void
 	 */
-	public function connect( $args, $assoc_args ) {
+	public function connect( $args, $assoc_args ): void {
 		unset( $args );
 
 		$client_id     = isset( $assoc_args['client-id'] ) ? (string) $assoc_args['client-id'] : '';
@@ -116,7 +116,7 @@ class Send4WC_Cli {
 	 *
 	 * @return void
 	 */
-	public function handshake() {
+	public function handshake(): void {
 		$client = new Send4WC_Api_Client();
 		$result = $client->handshake();
 
@@ -162,7 +162,7 @@ class Send4WC_Cli {
 	 *
 	 * @return void
 	 */
-	public function sync_store() {
+	public function sync_store(): void {
 		if ( ! Send4WC_Settings::has_credentials() ) {
 			WP_CLI::error( 'This store is not connected to Send4.' );
 		}
@@ -191,7 +191,7 @@ class Send4WC_Cli {
 	 *
 	 * @return void
 	 */
-	public function queue() {
+	public function queue(): void {
 		if ( ! Send4WC_Queue::table_exists() ) {
 			WP_CLI::error( 'The Send4 queue table is missing. Deactivate and reactivate the plugin.' );
 		}
@@ -228,7 +228,7 @@ class Send4WC_Cli {
 	 *
 	 * @return void
 	 */
-	public function run_queue() {
+	public function run_queue(): void {
 		$summary = Send4WC_Delivery::process_queue( 100 );
 
 		WP_CLI::success(
@@ -254,7 +254,7 @@ class Send4WC_Cli {
 	 *
 	 * @return void
 	 */
-	public function requeue() {
+	public function requeue(): void {
 		if ( ! Send4WC_Settings::has_credentials() ) {
 			WP_CLI::error( 'This store is not connected to Send4.' );
 		}
@@ -273,7 +273,7 @@ class Send4WC_Cli {
 	 *
 	 * @return void
 	 */
-	public function status() {
+	public function status(): void {
 		$connection = Send4WC_Settings::connection();
 		$counts     = Send4WC_Queue::table_exists() ? Send4WC_Queue::counts() : array();
 		$topics     = Send4WC_Settings::store_topics();

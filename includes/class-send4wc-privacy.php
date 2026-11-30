@@ -26,7 +26,7 @@ class Send4WC_Privacy {
 	 *
 	 * @return void
 	 */
-	public static function boot() {
+	public static function boot(): void {
 		add_action( 'admin_init', array( __CLASS__, 'add_policy_content' ) );
 		// Retention runs from Send4WC_Store_Sync::run(), the hourly event: the
 		// every-minute queue event only exists while something is pending.
@@ -37,7 +37,7 @@ class Send4WC_Privacy {
 	 *
 	 * @return void
 	 */
-	public static function add_policy_content() {
+	public static function add_policy_content(): void {
 		if ( ! function_exists( 'wp_add_privacy_policy_content' ) ) {
 			return;
 		}
@@ -58,7 +58,7 @@ class Send4WC_Privacy {
 	 *
 	 * @return int Rows removed.
 	 */
-	public static function enforce_retention() {
+	public static function enforce_retention(): int {
 		if ( ! Send4WC_Queue::table_exists() ) {
 			return 0;
 		}

@@ -35,7 +35,7 @@ class Send4WC_Delivery {
 	 * @param string $topic    `order.status.<status>`.
 	 * @return bool True when the event is on the queue.
 	 */
-	public static function queue( array $envelope, $topic ) {
+	public static function queue( array $envelope, $topic ): bool {
 		// A row is always some connection's. Without one there is nowhere to
 		// send it, and nothing is lost: Send4 asked for no topic.
 		if ( ! Send4WC_Settings::has_credentials() ) {
@@ -84,7 +84,7 @@ class Send4WC_Delivery {
 	 *
 	 * @return void
 	 */
-	public static function schedule_send() {
+	public static function schedule_send(): void {
 		Send4WC_Cron::ensure_scheduled();
 
 		if ( ! function_exists( 'as_enqueue_async_action' ) || ! function_exists( 'as_has_scheduled_action' ) ) {
@@ -111,7 +111,7 @@ class Send4WC_Delivery {
 	 *                   while the last one was full, until one of the above stops it.
 	 * @return array{attempted:int,delivered:int,failed:int}
 	 */
-	public static function process_queue( $limit = 20 ) {
+	public static function process_queue( $limit = 20 ): array {
 		$summary = array(
 			'attempted' => 0,
 			'delivered' => 0,
@@ -335,7 +335,7 @@ class Send4WC_Delivery {
 	 * @param int               $limit Rows per batch.
 	 * @return Generator<int,object>
 	 */
-	private static function due_rows( array $rows, $limit ) {
+	private static function due_rows( array $rows, $limit ): Generator {
 		$seen = array();
 
 		while ( ! empty( $rows ) ) {
@@ -391,7 +391,7 @@ class Send4WC_Delivery {
 	 * @param Throwable $error What was thrown.
 	 * @return void
 	 */
-	private static function record_thrown( $row, Throwable $error ) {
+	private static function record_thrown( $row, Throwable $error ): void {
 		$message = sprintf(
 			/* translators: %s: the PHP error class, e.g. TypeError. */
 			__( 'An error on this site stopped the order event from being sent (%s).', 'send4-for-woocommerce' ),
@@ -425,7 +425,7 @@ class Send4WC_Delivery {
 	 *
 	 * @return int Rows requeued.
 	 */
-	public static function requeue() {
+	public static function requeue(): int {
 		if ( ! Send4WC_Settings::has_credentials() || ! Send4WC_Queue::table_exists() ) {
 			return 0;
 		}
@@ -446,7 +446,7 @@ class Send4WC_Delivery {
 	 * @param Send4WC_Api_Result $result A final result.
 	 * @return string delivered, duplicate or unrouted.
 	 */
-	private static function final_status( Send4WC_Api_Result $result ) {
+	private static function final_status( Send4WC_Api_Result $result ): string {
 		if ( Send4WC_Api_Result::DUPLICATE === $result->outcome ) {
 			return 'duplicate';
 		}
@@ -463,7 +463,7 @@ class Send4WC_Delivery {
 	 *
 	 * @return void
 	 */
-	private static function unschedule_when_idle() {
+	private static function unschedule_when_idle(): void {
 		if ( ! Send4WC_Queue::has_pending() ) {
 			Send4WC_Cron::unschedule();
 		}

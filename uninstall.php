@@ -21,7 +21,7 @@ global $wpdb;
  *
  * @return void
  */
-function send4wc_uninstall_current_site() {
+function send4wc_uninstall_current_site(): void {
 	global $wpdb;
 
 	$table = $wpdb->prefix . 'send4wc_queue';

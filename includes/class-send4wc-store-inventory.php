@@ -25,7 +25,7 @@ class Send4WC_Store_Inventory {
 	 *
 	 * @return array{statuses:array,product_categories:array,product_tags:array,phone_required:array,hpos:bool,woocommerce_version:string|null,environment:array}
 	 */
-	public static function build() {
+	public static function build(): array {
 		return array(
 			'statuses'            => self::statuses(),
 			'product_categories'  => self::terms( 'product_cat' ),
@@ -44,7 +44,7 @@ class Send4WC_Store_Inventory {
 	 *
 	 * @return array<int,array{key:string,label:string}>
 	 */
-	public static function statuses() {
+	public static function statuses(): array {
 		$statuses = array();
 
 		foreach ( wc_get_order_statuses() as $key => $label ) {
@@ -73,7 +73,7 @@ class Send4WC_Store_Inventory {
 	 * @param string $taxonomy product_cat or product_tag.
 	 * @return array<int,array{slug:string,name:string}>
 	 */
-	public static function terms( $taxonomy ) {
+	public static function terms( $taxonomy ): array {
 		$terms = get_terms(
 			array(
 				'taxonomy'   => $taxonomy,
@@ -109,7 +109,7 @@ class Send4WC_Store_Inventory {
 	 *
 	 * @return array{classic:bool|null,block:bool|null}
 	 */
-	public static function phone_required() {
+	public static function phone_required(): array {
 		$block      = self::uses_block_checkout();
 		$visibility = get_option( 'woocommerce_checkout_phone_field', '' );
 
@@ -130,7 +130,7 @@ class Send4WC_Store_Inventory {
 	 *
 	 * @return bool
 	 */
-	private static function uses_block_checkout() {
+	private static function uses_block_checkout(): bool {
 		$page_id = function_exists( 'wc_get_page_id' ) ? (int) wc_get_page_id( 'checkout' ) : 0;
 
 		return $page_id > 0 && has_block( 'woocommerce/checkout', $page_id );
@@ -141,7 +141,7 @@ class Send4WC_Store_Inventory {
 	 *
 	 * @return bool
 	 */
-	private static function hpos() {
+	private static function hpos(): bool {
 		$util = 'Automattic\\WooCommerce\\Utilities\\OrderUtil';
 
 		return class_exists( $util ) && (bool) call_user_func( array( $util, 'custom_orders_table_usage_is_enabled' ) );

@@ -36,7 +36,7 @@ class Send4WC_Store_Sync {
 	 *
 	 * @return void
 	 */
-	public static function boot() {
+	public static function boot(): void {
 		add_action( self::HOOK, array( __CLASS__, 'run' ) );
 		add_action( self::PUSH_HOOK, array( __CLASS__, 'run_push' ) );
 
@@ -52,7 +52,7 @@ class Send4WC_Store_Sync {
 	 *
 	 * @return void
 	 */
-	public static function ensure_scheduled() {
+	public static function ensure_scheduled(): void {
 		if ( ! wp_next_scheduled( self::HOOK ) ) {
 			wp_schedule_event( time() + 300, 'hourly', self::HOOK );
 		}
@@ -63,7 +63,7 @@ class Send4WC_Store_Sync {
 	 *
 	 * @return void
 	 */
-	public static function unschedule() {
+	public static function unschedule(): void {
 		wp_clear_scheduled_hook( self::HOOK );
 		wp_clear_scheduled_hook( self::PUSH_HOOK );
 	}
@@ -73,7 +73,7 @@ class Send4WC_Store_Sync {
 	 *
 	 * @return void
 	 */
-	public static function run() {
+	public static function run(): void {
 		Send4WC_Privacy::enforce_retention();
 		Send4WC_Cron::ensure_scheduled_if_pending();
 
@@ -134,7 +134,7 @@ class Send4WC_Store_Sync {
 	 *
 	 * @return void
 	 */
-	public static function run_push() {
+	public static function run_push(): void {
 		self::push_inventory();
 	}
 
@@ -143,7 +143,7 @@ class Send4WC_Store_Sync {
 	 *
 	 * @return void
 	 */
-	public static function defer_push() {
+	public static function defer_push(): void {
 		if ( ! Send4WC_Settings::has_credentials() || wp_next_scheduled( self::PUSH_HOOK ) ) {
 			return;
 		}

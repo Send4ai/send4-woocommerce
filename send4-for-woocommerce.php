@@ -48,7 +48,7 @@ register_deactivation_hook( __FILE__, array( 'Send4WC_Installer', 'deactivate' )
  *
  * @return Send4WC_Plugin
  */
-function send4wc() {
+function send4wc(): Send4WC_Plugin {
 	return Send4WC_Plugin::instance();
 }
 

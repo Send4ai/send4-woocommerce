@@ -58,7 +58,7 @@ class Send4WC_Order_Payload {
 	 * @param string $status Order status without the `wc-` prefix.
 	 * @return string
 	 */
-	public static function topic( $status ) {
+	public static function topic( $status ): string {
 		$topic = self::TOPIC_PREFIX . (string) $status;
 
 		return 1 === preg_match( self::TOPIC_PATTERN, $topic ) ? $topic : '';
@@ -74,7 +74,7 @@ class Send4WC_Order_Payload {
 	 *                        order's number and status and nothing else.
 	 * @return array{event:array{id:string,topic:string,occurred_at:string},order:array{id:string},full:bool}
 	 */
-	public static function reference( WC_Order $order, $topic, $full ) {
+	public static function reference( WC_Order $order, $topic, $full ): array {
 		return array(
 			'event' => array(
 				// The same order reaching the same status again is the same
@@ -213,7 +213,7 @@ class Send4WC_Order_Payload {
 	 * @param array $event    The event before they ran.
 	 * @return array
 	 */
-	private static function filtered( $filtered, array $event ) {
+	private static function filtered( $filtered, array $event ): array {
 		return is_array( $filtered ) ? $filtered : $event;
 	}
 
@@ -236,7 +236,7 @@ class Send4WC_Order_Payload {
 	 * @param string   $topic The topic the event is about.
 	 * @return bool
 	 */
-	private static function overtaken( WC_Order $order, $topic ) {
+	private static function overtaken( WC_Order $order, $topic ): bool {
 		$status  = (string) $order->get_status();
 		$current = self::topic( $status );
 
@@ -259,7 +259,7 @@ class Send4WC_Order_Payload {
 	 * @param WC_Order $order The order.
 	 * @return array{0:array<int,array>,1:string}
 	 */
-	private static function items( WC_Order $order ) {
+	private static function items( WC_Order $order ): array {
 		$items   = array();
 		$summary = array();
 
@@ -301,7 +301,7 @@ class Send4WC_Order_Payload {
 	 * @param string $taxonomy   product_cat or product_tag.
 	 * @return string[]
 	 */
-	private static function term_slugs( $product_id, $taxonomy ) {
+	private static function term_slugs( $product_id, $taxonomy ): array {
 		if ( $product_id < 1 ) {
 			return array();
 		}
@@ -331,7 +331,7 @@ class Send4WC_Order_Payload {
 	 * @param WC_Order $order The order.
 	 * @return array<string,string>
 	 */
-	private static function meta( WC_Order $order ) {
+	private static function meta( WC_Order $order ): array {
 		/**
 		 * Order meta keys to send with an order event, up to 20.
 		 *
@@ -362,7 +362,7 @@ class Send4WC_Order_Payload {
 	 * @param mixed $keys What the callbacks returned.
 	 * @return string[]
 	 */
-	private static function meta_keys( $keys ) {
+	private static function meta_keys( $keys ): array {
 		$usable = array();
 
 		foreach ( (array) $keys as $key ) {
@@ -401,7 +401,7 @@ class Send4WC_Order_Payload {
 	 * @param mixed $country Country code.
 	 * @return string|null
 	 */
-	private static function country( $country ) {
+	private static function country( $country ): ?string {
 		$country = is_string( $country ) ? strtoupper( trim( $country ) ) : '';
 
 		return 1 === preg_match( '/^[A-Z]{2}\z/', $country ) ? $country : null;
@@ -413,7 +413,7 @@ class Send4WC_Order_Payload {
 	 * @param string $address Formatted address.
 	 * @return string
 	 */
-	private static function one_line( $address ) {
+	private static function one_line( $address ): string {
 		$lines = preg_split( '/<br\s*\/?>/i', (string) $address );
 		$lines = array_filter( array_map( 'trim', array_map( 'wp_strip_all_tags', is_array( $lines ) ? $lines : array() ) ) );
 

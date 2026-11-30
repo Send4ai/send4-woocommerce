@@ -24,7 +24,7 @@ class Send4WC_Settings {
 	 *
 	 * @return array{client_id:string,client_secret:string,client_name:string,connected_at:string,connect_id:string,connect_secret:string}
 	 */
-	public static function connection() {
+	public static function connection(): array {
 		$stored = get_option( self::CONNECTION_OPTION, array() );
 		$stored = is_array( $stored ) ? $stored : array();
 
@@ -56,7 +56,7 @@ class Send4WC_Settings {
 	 * @param array $values Partial connection settings.
 	 * @return void
 	 */
-	public static function update_connection( array $values ) {
+	public static function update_connection( array $values ): void {
 		update_option( self::CONNECTION_OPTION, array_merge( self::connection(), $values ), false );
 	}
 
@@ -65,7 +65,7 @@ class Send4WC_Settings {
 	 *
 	 * @return void
 	 */
-	public static function disconnect() {
+	public static function disconnect(): void {
 		delete_option( self::CONNECTION_OPTION );
 		// No topics, nothing sent: a disconnected store must not queue orders
 		// it can never deliver.
@@ -86,7 +86,7 @@ class Send4WC_Settings {
 	 * @param mixed $secret Candidate secret.
 	 * @return bool
 	 */
-	public static function is_client_secret( $secret ) {
+	public static function is_client_secret( $secret ): bool {
 		return is_string( $secret ) && 1 === preg_match( '/\A[A-Za-z0-9_-]{16,255}\z/', $secret );
 	}
 
@@ -95,7 +95,7 @@ class Send4WC_Settings {
 	 *
 	 * @return bool
 	 */
-	public static function has_credentials() {
+	public static function has_credentials(): bool {
 		$connection = self::connection();
 
 		return '' !== $connection['client_id'] && '' !== $connection['client_secret'];
@@ -128,7 +128,7 @@ class Send4WC_Settings {
 	 *
 	 * @return bool
 	 */
-	public static function base_url_is_locked() {
+	public static function base_url_is_locked(): bool {
 		return defined( 'SEND4WC_API_BASE_URL' ) && '' !== SEND4WC_API_BASE_URL;
 	}
 
@@ -143,7 +143,7 @@ class Send4WC_Settings {
 	 * @param string|null $url URL to check, defaults to the configured one.
 	 * @return bool
 	 */
-	public static function base_url_is_allowed( $url = null ) {
+	public static function base_url_is_allowed( $url = null ): bool {
 		$url   = null === $url ? self::base_url() : (string) $url;
 		$parts = wp_parse_url( $url );
 
@@ -183,7 +183,7 @@ class Send4WC_Settings {
 	 * @param string $url URL to check.
 	 * @return bool
 	 */
-	public static function authorize_url_is_allowed( $url ) {
+	public static function authorize_url_is_allowed( $url ): bool {
 		$parts = wp_parse_url( (string) $url );
 
 		if ( ! is_array( $parts ) || empty( $parts['scheme'] ) || empty( $parts['host'] ) ) {
@@ -211,7 +211,7 @@ class Send4WC_Settings {
 	 * @param string $host Lower-cased hostname.
 	 * @return bool
 	 */
-	private static function is_send4_host( $host ) {
+	private static function is_send4_host( $host ): bool {
 		return 'send4.ai' === $host || self::host_ends_with( $host, '.send4.ai' );
 	}
 
@@ -221,7 +221,7 @@ class Send4WC_Settings {
 	 * @param string $host Lower-cased hostname.
 	 * @return bool
 	 */
-	private static function is_development_host( $host ) {
+	private static function is_development_host( $host ): bool {
 		return self::names_a_development_machine( $host ) && self::development_is_allowed();
 	}
 
@@ -231,7 +231,7 @@ class Send4WC_Settings {
 	 * @param string $host Lower-cased hostname.
 	 * @return bool
 	 */
-	private static function names_a_development_machine( $host ) {
+	private static function names_a_development_machine( $host ): bool {
 		$local = array( 'localhost', '127.0.0.1', '::1', 'host.docker.internal' );
 
 		return in_array( $host, $local, true ) || self::host_ends_with( $host, '.local' );
@@ -250,7 +250,7 @@ class Send4WC_Settings {
 	 *
 	 * @return bool
 	 */
-	public static function development_is_allowed() {
+	public static function development_is_allowed(): bool {
 		$allowed = in_array( wp_get_environment_type(), array( 'local', 'development' ), true );
 
 		if ( ! $allowed && self::base_url_is_locked() ) {
@@ -275,7 +275,7 @@ class Send4WC_Settings {
 	 * @param string $suffix Suffix including the leading dot.
 	 * @return bool
 	 */
-	private static function host_ends_with( $host, $suffix ) {
+	private static function host_ends_with( $host, $suffix ): bool {
 		$length = strlen( $suffix );
 
 		return strlen( $host ) > $length && substr( $host, -$length ) === $suffix;
@@ -290,7 +290,7 @@ class Send4WC_Settings {
 	 *
 	 * @return array{start_topics:string[],lifecycle_topics:string[],refreshed_at:string}
 	 */
-	public static function store_topics() {
+	public static function store_topics(): array {
 		$stored = get_option( self::TOPICS_OPTION, array() );
 		$stored = is_array( $stored ) ? $stored : array();
 
@@ -309,7 +309,7 @@ class Send4WC_Settings {
 	 * @param array{start_topics?:mixed,lifecycle_topics?:mixed} $store The handshake's `store` block.
 	 * @return void
 	 */
-	public static function update_store_topics( array $store ) {
+	public static function update_store_topics( array $store ): void {
 		update_option(
 			self::TOPICS_OPTION,
 			array(
@@ -326,7 +326,7 @@ class Send4WC_Settings {
 	 *
 	 * @return array{status:string,at:string,error:string}
 	 */
-	public static function delivery_status() {
+	public static function delivery_status(): array {
 		$stored = get_option( self::STATUS_OPTION, array() );
 		$stored = is_array( $stored ) ? $stored : array();
 
@@ -347,7 +347,7 @@ class Send4WC_Settings {
 	 * @param string $error  Detail, '' for none.
 	 * @return void
 	 */
-	public static function record_delivery( $status, $error = '' ) {
+	public static function record_delivery( $status, $error = '' ): void {
 		update_option(
 			self::STATUS_OPTION,
 			array(
@@ -364,7 +364,7 @@ class Send4WC_Settings {
 	 *
 	 * @return array{at:string,error:string}
 	 */
-	public static function store_sync() {
+	public static function store_sync(): array {
 		$stored = get_option( self::SYNC_OPTION, array() );
 		$stored = is_array( $stored ) ? $stored : array();
 
@@ -380,7 +380,7 @@ class Send4WC_Settings {
 	 * @param string $error '' when the sync succeeded.
 	 * @return void
 	 */
-	public static function record_store_sync( $error = '' ) {
+	public static function record_store_sync( $error = '' ): void {
 		$current = self::store_sync();
 
 		update_option(

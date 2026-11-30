@@ -29,7 +29,7 @@ class Send4WC_Store_Events {
 	 *
 	 * @return void
 	 */
-	public static function boot() {
+	public static function boot(): void {
 		add_action( 'woocommerce_order_status_changed', array( __CLASS__, 'on_status_changed' ), 20, 4 );
 		add_action( 'woocommerce_new_order', array( __CLASS__, 'on_new_order' ), 20, 2 );
 		add_action( Send4WC_Delivery::ASYNC_HOOK, array( __CLASS__, 'send_now' ) );
@@ -44,7 +44,7 @@ class Send4WC_Store_Events {
 	 * @param WC_Order|null $order    The order, when WooCommerce passes it.
 	 * @return void
 	 */
-	public static function on_status_changed( $order_id, $from, $to, $order = null ) {
+	public static function on_status_changed( $order_id, $from, $to, $order = null ): void {
 		self::capture( (int) $order_id, (string) $to, $order );
 	}
 
@@ -55,7 +55,7 @@ class Send4WC_Store_Events {
 	 * @param WC_Order|null $order    The order, when WooCommerce passes it.
 	 * @return void
 	 */
-	public static function on_new_order( $order_id, $order = null ) {
+	public static function on_new_order( $order_id, $order = null ): void {
 		$order = $order instanceof WC_Order ? $order : wc_get_order( (int) $order_id );
 
 		if ( $order instanceof WC_Order ) {
@@ -68,7 +68,7 @@ class Send4WC_Store_Events {
 	 *
 	 * @return void
 	 */
-	public static function send_now() {
+	public static function send_now(): void {
 		Send4WC_Delivery::process_queue();
 	}
 
@@ -84,7 +84,7 @@ class Send4WC_Store_Events {
 	 * @param WC_Order|null $order    The order, when the caller has it.
 	 * @return bool True when an event was queued.
 	 */
-	public static function capture( $order_id, $status, $order = null ) {
+	public static function capture( $order_id, $status, $order = null ): bool {
 		try {
 			if ( ! Send4WC_Settings::has_credentials() ) {
 				return false;

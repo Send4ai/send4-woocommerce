@@ -24,7 +24,7 @@ class Send4WC_Admin_Dashboard {
 	 * @param array|WP_Error|null $handshake Handshake result, null when disconnected.
 	 * @return array<string,mixed>
 	 */
-	public static function build( $handshake ) {
+	public static function build( $handshake ): array {
 		$state      = Send4WC_Admin::connection_state( $handshake );
 		$topics     = Send4WC_Settings::store_topics();
 		$has_queue  = Send4WC_Queue::table_exists();
@@ -67,7 +67,7 @@ class Send4WC_Admin_Dashboard {
 	 * @param array<string,string> $labels Status slug => label.
 	 * @return array<int,array{topic:string,status:string,label:string}>
 	 */
-	private static function describe( array $topics, array $labels ) {
+	private static function describe( array $topics, array $labels ): array {
 		$out = array();
 
 		foreach ( $topics as $topic ) {

@@ -18,21 +18,21 @@ class Send4WC_Plugin {
 	 *
 	 * @var Send4WC_Plugin|null
 	 */
-	private static $instance = null;
+	private static ?Send4WC_Plugin $instance = null;
 
 	/**
 	 * The admin screen, when we are in wp-admin.
 	 *
 	 * @var Send4WC_Admin|null
 	 */
-	private $admin = null;
+	private ?Send4WC_Admin $admin = null;
 
 	/**
 	 * Singleton accessor.
 	 *
 	 * @return Send4WC_Plugin
 	 */
-	public static function instance() {
+	public static function instance(): Send4WC_Plugin {
 		if ( null === self::$instance ) {
 			self::$instance = new self();
 		}
@@ -45,7 +45,7 @@ class Send4WC_Plugin {
 	 *
 	 * @return void
 	 */
-	public function boot() {
+	public function boot(): void {
 		add_action( 'before_woocommerce_init', array( __CLASS__, 'declare_compatibility' ) );
 		add_action( 'plugins_loaded', array( $this, 'on_plugins_loaded' ), 20 );
 		add_action( 'init', array( $this, 'on_init' ) );
@@ -75,7 +75,7 @@ class Send4WC_Plugin {
 	 *
 	 * @return void
 	 */
-	public static function declare_compatibility() {
+	public static function declare_compatibility(): void {
 		$features = 'Automattic\WooCommerce\Utilities\FeaturesUtil';
 
 		if ( ! class_exists( $features ) ) {
@@ -94,7 +94,7 @@ class Send4WC_Plugin {
 	 *
 	 * @return void
 	 */
-	public function on_plugins_loaded() {
+	public function on_plugins_loaded(): void {
 		Send4WC_Installer::maybe_upgrade();
 
 		if ( class_exists( 'WooCommerce' ) ) {
@@ -111,7 +111,7 @@ class Send4WC_Plugin {
 	 *
 	 * @return void
 	 */
-	public function on_init() {
+	public function on_init(): void {
 		// On init, deliberately: scheduling runs the `cron_schedules` filter,
 		// whose display names are translated, and translating before init
 		// earns a `_load_textdomain_just_in_time` notice.
