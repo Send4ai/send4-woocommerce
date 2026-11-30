@@ -366,7 +366,7 @@ class Send4WC_Response_Classification_Test extends Send4WC_Test_Case {
 	}
 
 	/**
-	 * Seconds, an HTTP date, and nonsense.
+	 * Seconds, an HTTP date, nonsense, and the header sent twice.
 	 *
 	 * @return array<string,array{0:callable,1:int}>
 	 */
@@ -401,6 +401,13 @@ class Send4WC_Response_Classification_Test extends Send4WC_Test_Case {
 					return '99999999';
 				},
 				DAY_IN_SECONDS,
+			),
+			// WordPress hands a header that was sent twice over as a list.
+			'sent twice'         => array(
+				static function () {
+					return array( '120', '900' );
+				},
+				0,
 			),
 		);
 	}

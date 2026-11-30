@@ -908,7 +908,11 @@ class Send4WC_Api_Client {
 			return 0;
 		}
 
-		$header = trim( (string) wp_remote_retrieve_header( $response, 'retry-after' ) );
+		$header = wp_remote_retrieve_header( $response, 'retry-after' );
+
+		// Sent twice, the header comes back as a list. Neither value can be
+		// preferred over the other, so it counts as not sent at all.
+		$header = is_array( $header ) ? '' : trim( $header );
 
 		if ( '' === $header ) {
 			return 0;
