@@ -153,6 +153,11 @@ class Send4WC_Uninstall_Test extends Send4WC_Test_Case {
 		Send4WC_Settings::record_store_sync();
 		Send4WC_Logger::log( 'info', 'Order event delivered to Send4.' );
 
+		// What Send4 last said about the minimum version, and one admin who
+		// dismissed the notice for it.
+		Send4WC_Minimum_Version::remember( array( 'plugin' => array( 'minimum_version' => '9.0.0' ) ) );
+		update_user_meta( 1, Send4WC_Minimum_Version::DISMISSED_META, '9.0.0' );
+
 		set_transient(
 			Send4WC_Api_Client::TOKEN_TRANSIENT,
 			array(
@@ -178,6 +183,8 @@ class Send4WC_Uninstall_Test extends Send4WC_Test_Case {
 		$this->assertNotEmpty( get_option( Send4WC_Settings::SYNC_OPTION ) );
 		$this->assertNotEmpty( get_option( Send4WC_Settings::BASE_URL_OPTION ) );
 		$this->assertNotEmpty( get_option( Send4WC_Logger::OPTION ) );
+		$this->assertNotEmpty( get_option( Send4WC_Minimum_Version::OPTION ) );
+		$this->assertSame( '9.0.0', get_user_meta( 1, Send4WC_Minimum_Version::DISMISSED_META, true ) );
 		$this->assertSame( Send4WC_Installer::DB_VERSION, (int) get_option( Send4WC_Installer::DB_VERSION_OPTION ) );
 
 		$rows = $this->leftoverOptionNames();
@@ -264,7 +271,13 @@ class Send4WC_Uninstall_Test extends Send4WC_Test_Case {
 		$this->assertFalse( get_option( Send4WC_Settings::SYNC_OPTION, false ) );
 		$this->assertFalse( get_option( Send4WC_Settings::BASE_URL_OPTION, false ) );
 		$this->assertFalse( get_option( Send4WC_Logger::OPTION, false ) );
+		$this->assertFalse( get_option( Send4WC_Minimum_Version::OPTION, false ) );
 		$this->assertFalse( get_option( Send4WC_Installer::DB_VERSION_OPTION, false ) );
+		$this->assertSame(
+			'',
+			get_user_meta( 1, Send4WC_Minimum_Version::DISMISSED_META, true ),
+			'Who dismissed the update notice is the plugin\'s data too.'
+		);
 
 		$this->assertFalse(
 			wp_next_scheduled( Send4WC_Cron::HOOK ),
@@ -429,6 +442,8 @@ class Send4WC_Uninstall_Test extends Send4WC_Test_Case {
 			'the activity log'      => array( Send4WC_Logger::OPTION, 'Send4WC_Logger::OPTION' ),
 			'the schema version'    => array( Send4WC_Installer::DB_VERSION_OPTION, 'Send4WC_Installer::DB_VERSION_OPTION' ),
 			'the base URL'          => array( Send4WC_Settings::BASE_URL_OPTION, 'Send4WC_Settings::BASE_URL_OPTION' ),
+			'the minimum version'   => array( Send4WC_Minimum_Version::OPTION, 'Send4WC_Minimum_Version::OPTION' ),
+			'the dismissals'        => array( Send4WC_Minimum_Version::DISMISSED_META, 'Send4WC_Minimum_Version::DISMISSED_META' ),
 			'the queue event'       => array( Send4WC_Cron::HOOK, 'Send4WC_Cron::HOOK' ),
 			'the hourly sync event' => array( Send4WC_Store_Sync::HOOK, 'Send4WC_Store_Sync::HOOK' ),
 			'the one-off push'      => array( Send4WC_Store_Sync::PUSH_HOOK, 'Send4WC_Store_Sync::PUSH_HOOK' ),

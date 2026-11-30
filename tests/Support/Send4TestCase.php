@@ -35,6 +35,7 @@ abstract class Send4WC_Test_Case extends WP_UnitTestCase {
 		delete_option( Send4WC_Settings::SYNC_OPTION );
 		delete_option( Send4WC_Settings::BASE_URL_OPTION );
 		delete_option( Send4WC_Logger::OPTION );
+		delete_option( Send4WC_Minimum_Version::OPTION );
 		delete_transient( Send4WC_Api_Client::TOKEN_TRANSIENT );
 		delete_transient( Send4WC_Api_Client::SIGN_IN_COOLDOWN );
 		delete_transient( Send4WC_Connection::HANDSHAKE_CACHE );

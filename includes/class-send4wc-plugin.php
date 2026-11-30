@@ -58,6 +58,7 @@ class Send4WC_Plugin {
 		if ( is_admin() ) {
 			$this->admin = new Send4WC_Admin();
 			$this->admin->boot();
+			Send4WC_Minimum_Version::boot();
 		}
 
 		if ( defined( 'WP_CLI' ) && WP_CLI ) {

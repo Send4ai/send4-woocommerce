@@ -214,6 +214,31 @@ namespace {
 		}
 
 		/**
+		 * WP-CLI is where some stores are looked after, so the request to
+		 * update is repeated there.
+		 *
+		 * @return void
+		 */
+		public function test_handshake_says_when_send4_asks_for_a_newer_plugin() {
+			$this->http->queueToken();
+			$this->http->queueHandshake(
+				array( 'order.status.processing' ),
+				'Baldai UAB',
+				array(),
+				array( 'plugin' => array( 'minimum_version' => '9.0.0' ) )
+			);
+
+			( new Send4WC_Cli() )->handshake();
+
+			$this->assertSame(
+				array( 'Send4 asks for version 9.0.0 or newer of this plugin; this is ' . SEND4WC_VERSION . '.' ),
+				WP_CLI::printed( 'warning' )
+			);
+
+			delete_option( Send4WC_Minimum_Version::OPTION );
+		}
+
+		/**
 		 * When no flow starts on any status, the command says that nothing
 		 * leaves the store rather than printing an empty table.
 		 *

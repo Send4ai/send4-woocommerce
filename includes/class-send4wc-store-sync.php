@@ -100,6 +100,10 @@ class Send4WC_Store_Sync {
 
 		Send4WC_Settings::update_store_topics( $handshake['store'] );
 
+		// This runs every hour whether or not anybody opens the screen, so it is
+		// what keeps the minimum-version notice current.
+		Send4WC_Minimum_Version::remember( $handshake );
+
 		return self::push_inventory( $client );
 	}
 

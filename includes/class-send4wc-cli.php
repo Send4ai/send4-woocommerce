@@ -125,8 +125,15 @@ class Send4WC_Cli {
 		}
 
 		Send4WC_Settings::update_store_topics( $result['store'] );
+		Send4WC_Minimum_Version::remember( $result );
 
 		WP_CLI::log( 'Account: ' . ( isset( $result['client']['name'] ) ? $result['client']['name'] : '(unknown)' ) );
+
+		$unmet = Send4WC_Minimum_Version::unmet();
+
+		if ( null !== $unmet ) {
+			WP_CLI::warning( sprintf( 'Send4 asks for version %s or newer of this plugin; this is %s.', $unmet, SEND4WC_VERSION ) );
+		}
 
 		$rows = array();
 

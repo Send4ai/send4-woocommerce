@@ -29,7 +29,7 @@ function send4wc_uninstall_current_site(): void {
 	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange -- removing the plugin's own table on uninstall.
 	$wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', $table ) );
 
-	foreach ( array( 'send4wc_connection', 'send4wc_store_topics', 'send4wc_delivery_status', 'send4wc_store_sync', 'send4wc_log', 'send4wc_db_version', 'send4wc_api_base_url' ) as $send4wc_option ) {
+	foreach ( array( 'send4wc_connection', 'send4wc_store_topics', 'send4wc_delivery_status', 'send4wc_store_sync', 'send4wc_log', 'send4wc_db_version', 'send4wc_api_base_url', 'send4wc_plugin_requirement' ) as $send4wc_option ) {
 		delete_option( $send4wc_option );
 	}
 
@@ -73,3 +73,7 @@ if ( is_multisite() ) {
 } else {
 	send4wc_uninstall_current_site();
 }
+
+// Who dismissed the update notice, and for which version. One users table
+// serves a whole network, so this runs once rather than per site.
+delete_metadata( 'user', 0, 'send4wc_dismissed_minimum', '', true );

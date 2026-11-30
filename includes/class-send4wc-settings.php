@@ -72,6 +72,7 @@ class Send4WC_Settings {
 		delete_option( self::TOPICS_OPTION );
 		delete_option( self::SYNC_OPTION );
 		Send4WC_Api_Client::forget_token();
+		Send4WC_Minimum_Version::forget();
 	}
 
 	/**

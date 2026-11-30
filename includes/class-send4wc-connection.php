@@ -121,6 +121,8 @@ class Send4WC_Connection {
 				Send4WC_Settings::update_store_topics( $result['store'] );
 			}
 
+			Send4WC_Minimum_Version::remember( $result );
+
 			return;
 		}
 

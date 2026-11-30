@@ -417,7 +417,9 @@ class Send4WC_Token_Test extends Send4WC_Test_Case {
 	}
 
 	/**
-	 * The handshake reads the client and the order topics Send4 wants.
+	 * The handshake reads the client, the order topics Send4 wants and, when
+	 * Send4 sends one, the oldest plugin version it asks for. Nothing else in
+	 * the answer is kept: the `flows` list is the forms plugin's.
 	 *
 	 * @return void
 	 */
@@ -432,10 +434,33 @@ class Send4WC_Token_Test extends Send4WC_Test_Case {
 		$handshake = ( new Send4WC_Api_Client() )->handshake();
 
 		$this->assertIsArray( $handshake );
-		$this->assertSame( array( 'client', 'store' ), array_keys( $handshake ), 'Nothing but the client and the store block.' );
+		$this->assertSame( array( 'client', 'store', 'plugin' ), array_keys( $handshake ), 'Nothing but the client, the store block and the plugin block.' );
 		$this->assertSame( 'Baldai UAB', $handshake['client']['name'] );
 		$this->assertSame( array( 'order.status.processing' ), $handshake['store']['start_topics'] );
 		$this->assertSame( array( 'order.status.cancelled', 'order.status.refunded' ), $handshake['store']['lifecycle_topics'] );
+		$this->assertNull( $handshake['plugin'], 'A Send4 that asks for no minimum sends no plugin block.' );
+	}
+
+	/**
+	 * The plugin block is passed through as Send4 sent it, and only when it is
+	 * one: Send4WC_Minimum_Version decides what in it can be believed.
+	 *
+	 * @return void
+	 */
+	public function test_the_handshake_passes_the_plugin_block_through() {
+		$this->http->queueToken();
+		$this->http->queueHandshake(
+			array( 'order.status.processing' ),
+			'Baldai UAB',
+			array(),
+			array( 'plugin' => array( 'minimum_version' => '9.0.0' ) )
+		);
+
+		$this->assertSame( array( 'minimum_version' => '9.0.0' ), ( new Send4WC_Api_Client() )->handshake()['plugin'] );
+
+		$this->http->queueHandshake( array( 'order.status.processing' ), 'Baldai UAB', array(), array( 'plugin' => 'update!' ) );
+
+		$this->assertNull( ( new Send4WC_Api_Client() )->handshake()['plugin'] );
 	}
 
 	/**

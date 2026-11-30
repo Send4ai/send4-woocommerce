@@ -510,7 +510,11 @@ class Send4WC_Api_Client {
 	 * EITHER list and nothing else. A Send4 without the store block yields two
 	 * empty lists, so nothing is sent.
 	 *
-	 * @return array{client:array,store:array{start_topics:string[],lifecycle_topics:string[]}}|WP_Error
+	 * The answer may also carry `plugin`: the oldest version of this plugin
+	 * Send4 wants the store on, and the words to say so. It is passed through
+	 * as sent when it is an array; Send4WC_Minimum_Version reads it.
+	 *
+	 * @return array{client:array,store:array{start_topics:string[],lifecycle_topics:string[]},plugin:array|null}|WP_Error
 	 */
 	public function handshake() {
 		$token = $this->token();
@@ -569,6 +573,7 @@ class Send4WC_Api_Client {
 				'start_topics'     => self::topics( $store['start_topics'] ?? array() ),
 				'lifecycle_topics' => self::topics( $store['lifecycle_topics'] ?? array() ),
 			),
+			'plugin' => isset( $data['plugin'] ) && is_array( $data['plugin'] ) ? $data['plugin'] : null,
 		);
 	}
 
