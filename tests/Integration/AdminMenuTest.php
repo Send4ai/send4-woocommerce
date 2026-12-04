@@ -277,10 +277,10 @@ class Send4WC_Admin_Menu_Test extends Send4WC_Test_Case {
 			)
 		);
 
-		$pagenow                    = 'admin.php';
-		$_GET['page']               = 'send4-connection';
-		$_GET['send4wc_code']       = 'code-abc';
-		$_GET['send4wc_connect_id'] = 'wpconnect_abc123';
+		$pagenow                  = 'admin.php';
+		$_GET['page']             = 'send4-connection';
+		$_GET['send4_code']       = 'code-abc';
+		$_GET['send4_connect_id'] = 'wpconnect_abc123';
 
 		$destination = $this->captureRedirect(
 			static function () {
@@ -313,10 +313,10 @@ class Send4WC_Admin_Menu_Test extends Send4WC_Test_Case {
 			)
 		);
 
-		$pagenow                    = 'admin.php';
-		$_GET['page']               = Send4WC_Admin::CONNECTION_SLUG;
-		$_GET['send4wc_code']       = 'code-abc';
-		$_GET['send4wc_connect_id'] = 'wpconnect_abc123';
+		$pagenow                  = 'admin.php';
+		$_GET['page']             = Send4WC_Admin::CONNECTION_SLUG;
+		$_GET['send4_code']       = 'code-abc';
+		$_GET['send4_connect_id'] = 'wpconnect_abc123';
 
 		$this->http->queue(
 			Send4WC_Http_Recorder::response(
@@ -362,9 +362,9 @@ class Send4WC_Admin_Menu_Test extends Send4WC_Test_Case {
 			)
 		);
 
-		$_GET['page']               = Send4WC_Admin::CONNECTION_SLUG;
-		$_GET['send4wc_code']       = 'code-abc';
-		$_GET['send4wc_connect_id'] = 'wpconnect_abc123';
+		$_GET['page']             = Send4WC_Admin::CONNECTION_SLUG;
+		$_GET['send4_code']       = 'code-abc';
+		$_GET['send4_connect_id'] = 'wpconnect_abc123';
 
 		$this->http->queueToken();
 		$this->http->queueHandshake();

@@ -604,10 +604,10 @@ class Send4WC_Admin_Outage_Test extends Send4WC_Test_Case {
 			)
 		);
 
-		$pagenow                    = 'admin.php';
-		$_GET['page']               = Send4WC_Admin::CONNECTION_SLUG;
-		$_GET['send4wc_code']       = 'code-abc';
-		$_GET['send4wc_connect_id'] = 'wpconnect_abc123';
+		$pagenow                  = 'admin.php';
+		$_GET['page']             = Send4WC_Admin::CONNECTION_SLUG;
+		$_GET['send4_code']       = 'code-abc';
+		$_GET['send4_connect_id'] = 'wpconnect_abc123';
 
 		$this->http->queue(
 			Send4WC_Http_Recorder::response(

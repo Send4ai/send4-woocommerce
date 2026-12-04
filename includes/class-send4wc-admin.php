@@ -85,6 +85,12 @@ class Send4WC_Admin {
 	 * requires the registration secret, which never left this site, so a forged
 	 * link carrying somebody else's code cannot produce a credential.
 	 *
+	 * The two arguments are named by Send4, which sends the same pair back to
+	 * every plugin it connects: `send4_code` and `send4_connect_id`, with no
+	 * plugin prefix. They cannot be mistaken for the forms plugin's, because
+	 * each plugin redeems a code only on its own screen and against the
+	 * registration it started itself.
+	 *
 	 * On admin_init and not in render_page(), because every path out of
 	 * here ends in a redirect and wp-admin prints admin-header.php before it
 	 * calls a page's render callback. Redirecting from the renderer means
@@ -103,7 +109,7 @@ class Send4WC_Admin {
 			return;
 		}
 
-		if ( empty( $_GET['send4wc_code'] ) || empty( $_GET['send4wc_connect_id'] ) ) {
+		if ( empty( $_GET['send4_code'] ) || empty( $_GET['send4_connect_id'] ) ) {
 			return;
 		}
 
@@ -114,8 +120,8 @@ class Send4WC_Admin {
 		}
 
 		$this->complete_connect(
-			sanitize_text_field( wp_unslash( $_GET['send4wc_code'] ) ),
-			sanitize_text_field( wp_unslash( $_GET['send4wc_connect_id'] ) )
+			sanitize_text_field( wp_unslash( $_GET['send4_code'] ) ),
+			sanitize_text_field( wp_unslash( $_GET['send4_connect_id'] ) )
 		);
 		// phpcs:enable WordPress.Security.NonceVerification.Recommended
 	}
