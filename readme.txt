@@ -4,7 +4,7 @@ Tags: woocommerce, sms, delivery, order notifications, appointment booking
 Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.1.0
+Stable tag: 0.1.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -156,6 +156,9 @@ Email [support@send4.ai](mailto:support@send4.ai), or look in the [help centre](
 5. Your own AI assistant, connected to Send4 over MCP: ask it for the flow behind your orders, and it saves one as a draft for you to switch on. The window is an illustration.
 
 == Changelog ==
+
+= 0.1.1 =
+* The plugin's address in its header is now its own page, the source code on GitHub, rather than Send4's home page, which stays the author's address.
 
 = 0.1.0 =
 * First release: order events for the statuses Send4 asks for, cancellations and refunds that end a conversation, a retry queue, the store's statuses and categories for Send4's flow builder, the WooCommerce → Send4 screen, and two Site Health tests.
