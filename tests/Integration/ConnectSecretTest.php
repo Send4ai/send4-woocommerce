@@ -170,6 +170,7 @@ class Send4WC_Connect_Secret_Test extends Send4WC_Test_Case {
 				'client_id'      => 'client-1',
 				'client_secret'  => '',
 				'client_name'    => '',
+				'workspace'      => '',
 				'connected_at'   => '1700000000',
 				'connect_id'     => '',
 				'connect_secret' => '',

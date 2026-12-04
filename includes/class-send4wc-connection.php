@@ -103,6 +103,28 @@ class Send4WC_Connection {
 	}
 
 	/**
+	 * Keep the workspace's key from a handshake that carries one.
+	 *
+	 * A store connected before Send4 sent the key learns it here, on the
+	 * hourly handshake. One without it changes nothing: the key is replaced
+	 * only by another, or by a new connection.
+	 *
+	 * @param array $result A successful handshake.
+	 * @return void
+	 */
+	private static function remember_workspace( array $result ): void {
+		$key = Send4WC_Settings::workspace_key( $result['client'] ?? null );
+
+		if ( '' === $key || ! Send4WC_Settings::has_credentials() ) {
+			return;
+		}
+
+		if ( Send4WC_Settings::connection()['workspace'] !== $key ) {
+			Send4WC_Settings::update_connection( array( 'workspace' => $key ) );
+		}
+	}
+
+	/**
 	 * Cache a handshake result for the screens.
 	 *
 	 * One key for both outcomes, so a failed Test connection replaces a cached
@@ -122,6 +144,7 @@ class Send4WC_Connection {
 			}
 
 			Send4WC_Minimum_Version::remember( $result );
+			self::remember_workspace( $result );
 
 			return;
 		}
@@ -257,6 +280,9 @@ class Send4WC_Connection {
 				'client_id'     => (string) $client_id,
 				'client_secret' => (string) $client_secret,
 				'client_name'   => isset( $result['client']['name'] ) ? (string) $result['client']['name'] : '',
+				// Written even when empty: the key of the workspace this store
+				// has just left must not stand for the one it joined.
+				'workspace'     => Send4WC_Settings::workspace_key( $result['client'] ),
 				'connected_at'  => gmdate( 'Y-m-d H:i:s' ),
 			)
 		);

@@ -71,13 +71,13 @@ class Send4WC_Queue {
 		// TEXT columns may not carry a DEFAULT at all, and the epoch sentinel is
 		// used instead of the zero date because NO_ZERO_DATE rejects the latter.
 		//
-		// client_id is the Send4 API client the row was queued under. Send4
-		// dedupes per client, so a row sent under a different client would
-		// be an order in somebody else's workspace. The same goes for
-		// uniqueness: one row per event *per client*.
+		// owner is the Send4 workspace the row was queued for: see owners().
+		// A row sent to another workspace would be an order in somebody
+		// else's account. The same goes for uniqueness: one row per event
+		// *per owner*.
 		//
 		// That key is on the first 120 and 64 characters, which is more than
-		// either value has (an event id is under 100, a client id about 30).
+		// either value has (an event id is under 100, an owner about 35).
 		// Whole, the two columns are 1528 bytes in utf8mb4, and MyISAM, still
 		// the default engine on some hosts, refuses a key over 1000: the table
 		// was not created there and every order event was lost.
@@ -85,7 +85,7 @@ class Send4WC_Queue {
 	id bigint(20) unsigned NOT NULL auto_increment,
 	event_id varchar(191) NOT NULL,
 	topic varchar(191) NOT NULL,
-	client_id varchar(191) NOT NULL DEFAULT '',
+	owner varchar(191) NOT NULL DEFAULT '',
 	envelope longtext NOT NULL,
 	attempts int(11) NOT NULL DEFAULT 0,
 	status varchar(32) NOT NULL DEFAULT 'pending',
@@ -94,10 +94,12 @@ class Send4WC_Queue {
 	updated_at datetime NOT NULL DEFAULT '1970-01-01 00:00:00',
 	last_error text NULL,
 	PRIMARY KEY  (id),
-	UNIQUE KEY event_client (event_id(120),client_id(64)),
+	UNIQUE KEY event_owner (event_id(120),owner(64)),
 	KEY status_next_attempt_at (status,next_attempt_at),
 	KEY topic (topic)
 ) {$collate};";
+
+		self::rename_client_column();
 
 		dbDelta( $sql );
 
@@ -110,6 +112,34 @@ class Send4WC_Queue {
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange, WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- creating the plugin's own table.
 			$wpdb->query( str_replace( 'CREATE TABLE ', 'CREATE TABLE IF NOT EXISTS ', $sql ) );
 		}
+	}
+
+	/**
+	 * Turn a table from before rows had an owner into one that has.
+	 *
+	 * Development builds named the column `client_id` and keyed it as
+	 * `event_client`. dbDelta() adds what is missing and removes nothing, so
+	 * left to it the old column would stay, empty on every new row, under a
+	 * unique key that then allowed one row per event for all owners together.
+	 *
+	 * @return void
+	 */
+	private static function rename_client_column(): void {
+		global $wpdb;
+
+		$table = self::table();
+
+		if ( ! self::table_exists() ) {
+			return;
+		}
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		if ( null === $wpdb->get_var( $wpdb->prepare( 'SHOW COLUMNS FROM %i LIKE %s', $table, 'client_id' ) ) ) {
+			return;
+		}
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange -- the plugin's own table.
+		$wpdb->query( $wpdb->prepare( "ALTER TABLE %i DROP INDEX event_client, CHANGE client_id owner varchar(191) NOT NULL DEFAULT ''", $table ) );
 	}
 
 	/**
@@ -148,7 +178,7 @@ class Send4WC_Queue {
 	/**
 	 * Put an order event on the queue, due at once.
 	 *
-	 * The event id and the client it is queued under are the unique key, so
+	 * The event id and the workspace it is queued for are the unique key, so
 	 * the same order reaching the same status twice before the first is sent
 	 * is one delivery. What happens to a row already there for this account:
 	 *
@@ -166,15 +196,15 @@ class Send4WC_Queue {
 	public static function enqueue( array $envelope, $topic ) {
 		global $wpdb;
 
-		$now       = gmdate( 'Y-m-d H:i:s' );
-		$event_id  = isset( $envelope['event']['id'] ) ? (string) $envelope['event']['id'] : '';
-		$client_id = self::current_client_id();
+		$now      = gmdate( 'Y-m-d H:i:s' );
+		$event_id = isset( $envelope['event']['id'] ) ? (string) $envelope['event']['id'] : '';
+		$owner    = self::owner();
 
-		if ( '' === $event_id || '' === $client_id ) {
+		if ( '' === $event_id || '' === $owner ) {
 			return false;
 		}
 
-		$existing = self::find_by_event_id( $event_id, $client_id );
+		$existing = self::find_ours( $event_id );
 
 		if ( $existing ) {
 			if ( in_array( $existing->status, array( self::STATUS_FAILED, self::STATUS_PERMANENT ), true ) ) {
@@ -208,7 +238,7 @@ class Send4WC_Queue {
 			array(
 				'event_id'        => $event_id,
 				'topic'           => (string) $topic,
-				'client_id'       => $client_id,
+				'owner'           => $owner,
 				'envelope'        => wp_json_encode( $envelope ),
 				'attempts'        => 0,
 				'status'          => self::STATUS_PENDING,
@@ -226,20 +256,82 @@ class Send4WC_Queue {
 
 		// Another request queued it for this account between the look-up and
 		// the insert: that row is this event's.
-		$existing = self::find_by_event_id( $event_id, $client_id );
+		$existing = self::find_ours( $event_id );
 
 		return $existing ? (int) $existing->id : false;
 	}
 
 	/**
-	 * The API client id of the current connection, '' when disconnected.
+	 * Who the current connection's rows belong to, the name to queue under first.
+	 *
+	 * A row belongs to a Send4 workspace, and must never be sent to another.
+	 * Send4 names the workspace on the handshake (`client.key`), the same name
+	 * for every credential of it, and that is what a row is queued under.
+	 *
+	 * The API client id is the second name, and the only one while the key is
+	 * not known: a Send4 that does not send it yet, or a store connected
+	 * before it did. It is not the workspace's, though. Every reconnect is a
+	 * new API client, so rows tied to it alone were set aside as another
+	 * account's after a reconnect to the very same one, which is when a store
+	 * has order events waiting: its key had stopped working.
+	 *
+	 * A row under either name is this connection's. Rows queued under the
+	 * client id before the key arrived still go, and a row is only ever
+	 * queued under the first name there is.
+	 *
+	 * @return string[] No names when disconnected.
+	 */
+	public static function owners(): array {
+		$connection = Send4WC_Settings::connection();
+
+		if ( '' === $connection['client_id'] ) {
+			return array();
+		}
+
+		return array_values( array_unique( array_filter( array( $connection['workspace'], $connection['client_id'] ) ) ) );
+	}
+
+	/**
+	 * The name a new row is queued under, '' when disconnected.
 	 *
 	 * @return string
 	 */
-	public static function current_client_id(): string {
-		$connection = Send4WC_Settings::connection();
+	public static function owner(): string {
+		$owners = self::owners();
 
-		return (string) $connection['client_id'];
+		return isset( $owners[0] ) ? $owners[0] : '';
+	}
+
+	/**
+	 * This connection's row for an event, under whichever of its names.
+	 *
+	 * @param string $event_id `woo:{order}:{topic}`.
+	 * @return object|null
+	 * @phpstan-return Send4WCQueueRow|null
+	 */
+	public static function find_ours( $event_id ) {
+		foreach ( self::owners() as $owner ) {
+			$row = self::find_by_event_id( $event_id, $owner );
+
+			if ( $row ) {
+				return $row;
+			}
+		}
+
+		return null;
+	}
+
+	/**
+	 * Two names to put in a query that has two placeholders for them.
+	 *
+	 * @param string|string[] $owners One name or several.
+	 * @return array{0:string,1:string}
+	 */
+	private static function two_owners( $owners ): array {
+		$owners = array_values( array_map( 'strval', (array) $owners ) );
+		$first  = isset( $owners[0] ) ? $owners[0] : '';
+
+		return array( $first, isset( $owners[1] ) ? $owners[1] : $first );
 	}
 
 	/**
@@ -329,27 +421,29 @@ class Send4WC_Queue {
 	}
 
 	/**
-	 * Dead-letter every pending row queued under a different API client.
+	 * Dead-letter every pending row queued for a different workspace.
 	 *
-	 * @param string $client_id The current connection's client id.
-	 * @param string $error     Reason shown on the settings screen.
+	 * @param string|string[] $owners The current connection's names: owners().
+	 * @param string          $error  Reason shown on the settings screen.
 	 * @return int Rows quarantined.
 	 */
-	public static function quarantine_foreign( $client_id, $error ): int {
+	public static function quarantine_foreign( $owners, $error ): int {
 		global $wpdb;
 
-		$table = self::table();
+		$table                  = self::table();
+		list( $first, $second ) = self::two_owners( $owners );
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		$moved = $wpdb->query(
 			$wpdb->prepare(
-				'UPDATE %i SET status = %s, updated_at = %s, last_error = %s WHERE status = %s AND client_id <> %s',
+				'UPDATE %i SET status = %s, updated_at = %s, last_error = %s WHERE status = %s AND owner NOT IN (%s, %s)',
 				$table,
 				self::STATUS_PERMANENT,
 				gmdate( 'Y-m-d H:i:s' ),
 				(string) $error,
 				self::STATUS_PENDING,
-				(string) $client_id
+				$first,
+				$second
 			)
 		);
 
@@ -363,31 +457,33 @@ class Send4WC_Queue {
 	 * revoked key replaced, a reconnect, a destination corrected.
 	 * Without this the only way out was to wait for retention to delete them.
 	 *
-	 * Only rows belonging to the given client move: another workspace's orders
-	 * must never be sent under this one.
+	 * Only this connection's rows move: another workspace's orders must never
+	 * be sent to this one.
 	 *
-	 * @param string $client_id The current connection's client id.
+	 * @param string|string[] $owners The current connection's names: owners().
 	 * @return int Rows requeued.
 	 */
-	public static function requeue( $client_id ): int {
+	public static function requeue( $owners ): int {
 		global $wpdb;
 
-		$table = self::table();
-		$now   = gmdate( 'Y-m-d H:i:s' );
+		$table                  = self::table();
+		$now                    = gmdate( 'Y-m-d H:i:s' );
+		list( $first, $second ) = self::two_owners( $owners );
 
 		// attempts goes to 0, not 1: the next attempt is the first of a fresh
 		// run of MAX_ATTEMPTS, and record_failure() counts from here.
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		$moved = $wpdb->query(
 			$wpdb->prepare(
-				'UPDATE %i SET status = %s, attempts = 0, next_attempt_at = %s, updated_at = %s WHERE status IN (%s, %s) AND client_id = %s',
+				'UPDATE %i SET status = %s, attempts = 0, next_attempt_at = %s, updated_at = %s WHERE status IN (%s, %s) AND owner IN (%s, %s)',
 				$table,
 				self::STATUS_PENDING,
 				$now,
 				$now,
 				self::STATUS_FAILED,
 				self::STATUS_PERMANENT,
-				(string) $client_id
+				$first,
+				$second
 			)
 		);
 
@@ -412,21 +508,21 @@ class Send4WC_Queue {
 	}
 
 	/**
-	 * Look a row up by its event id, for one API client.
+	 * Look a row up by its event id, under one owner's name.
 	 *
-	 * @param string $event_id  `woo:{order}:{topic}`.
-	 * @param string $client_id Owning client.
+	 * @param string $event_id `woo:{order}:{topic}`.
+	 * @param string $owner    One of owners(), or another connection's.
 	 * @return object|null
 	 * @phpstan-return Send4WCQueueRow|null
 	 */
-	public static function find_by_event_id( $event_id, $client_id ) {
+	public static function find_by_event_id( $event_id, $owner ) {
 		global $wpdb;
 
 		$table = self::table();
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		return $wpdb->get_row(
-			$wpdb->prepare( 'SELECT * FROM %i WHERE event_id = %s AND client_id = %s LIMIT 1', $table, (string) $event_id, (string) $client_id )
+			$wpdb->prepare( 'SELECT * FROM %i WHERE event_id = %s AND owner = %s LIMIT 1', $table, (string) $event_id, (string) $owner )
 		);
 	}
 

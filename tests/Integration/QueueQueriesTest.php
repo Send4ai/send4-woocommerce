@@ -52,7 +52,7 @@ class Send4WC_Queue_Queries_Test extends Send4WC_Test_Case {
 			Send4WC_Queue::table(),
 			array(
 				'status'     => $status,
-				'client_id'  => null === $client_id ? 'test-client-id' : $client_id,
+				'owner'      => null === $client_id ? 'test-client-id' : $client_id,
 				'last_error' => 'Send4 returned status 500.',
 			),
 			array( 'id' => (int) $row->id ),
@@ -227,9 +227,9 @@ class Send4WC_Queue_Queries_Test extends Send4WC_Test_Case {
 			$this->assertNoSqlError( 'install, over an existing table' );
 
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-			$key = $wpdb->get_results( $wpdb->prepare( 'SHOW INDEX FROM %i WHERE Key_name = %s', $table, 'event_client' ) );
+			$key = $wpdb->get_results( $wpdb->prepare( 'SHOW INDEX FROM %i WHERE Key_name = %s', $table, 'event_owner' ) );
 			$this->assertNoSqlError( 'SHOW INDEX' );
-			$this->assertSame( array( 'event_id', 'client_id' ), wp_list_pluck( $key, 'Column_name' ), 'One row per event per client.' );
+			$this->assertSame( array( 'event_id', 'owner' ), wp_list_pluck( $key, 'Column_name' ), 'One row per event per owner.' );
 			$this->assertSame( '0', (string) $key[0]->Non_unique );
 
 			Send4WC_Queue::drop();

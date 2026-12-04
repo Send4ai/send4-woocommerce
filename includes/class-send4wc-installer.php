@@ -18,8 +18,9 @@ class Send4WC_Installer {
 	 * Schema version.
 	 *
 	 * 1: the queue of order events.
+	 * 2: a row's `client_id` is its `owner`: the workspace, not the API client.
 	 */
-	const DB_VERSION = 1;
+	const DB_VERSION = 2;
 
 	/**
 	 * Runs on activation.

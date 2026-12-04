@@ -51,18 +51,18 @@ class Send4WC_Queue_Connection_Test extends Send4WC_Test_Case {
 
 		$reference = Send4WC_Order_Payload::reference( $this->makeOrder(), 'order.status.processing', true );
 		$event_id  = $reference['event']['id'];
-		$owner     = null === $client_id ? Send4WC_Queue::current_client_id() : $client_id;
+		$owner     = null === $client_id ? Send4WC_Queue::owner() : $client_id;
 
 		$this->assertTrue( Send4WC_Delivery::queue( $reference, 'order.status.processing' ) );
 
-		$row = Send4WC_Queue::find_by_event_id( $event_id, Send4WC_Queue::current_client_id() );
+		$row = Send4WC_Queue::find_by_event_id( $event_id, Send4WC_Queue::owner() );
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		$wpdb->update(
 			Send4WC_Queue::table(),
 			array(
 				'status'    => $status,
-				'client_id' => $owner,
+				'owner' => $owner,
 			),
 			array( 'id' => (int) $row->id ),
 			array( '%s', '%s' ),
@@ -126,7 +126,7 @@ class Send4WC_Queue_Connection_Test extends Send4WC_Test_Case {
 	 * @return void
 	 */
 	public function test_a_row_records_the_client_it_was_queued_under() {
-		$this->assertSame( 'test-client-id', $this->seed()->client_id );
+		$this->assertSame( 'test-client-id', $this->seed()->owner );
 	}
 
 	/**
@@ -149,7 +149,7 @@ class Send4WC_Queue_Connection_Test extends Send4WC_Test_Case {
 
 		$this->assertSame( Send4WC_Queue::STATUS_PERMANENT, $row->status, 'Quarantined as a dead letter, so retention removes it.' );
 		$this->assertStringContainsString( 'different Send4 account', $row->last_error );
-		$this->assertSame( 'test-client-id', $row->client_id, 'It still says whose it was.' );
+		$this->assertSame( 'test-client-id', $row->owner, 'It still says whose it was.' );
 	}
 
 	/**
@@ -167,7 +167,7 @@ class Send4WC_Queue_Connection_Test extends Send4WC_Test_Case {
 		$row = $this->onlyQueueRow();
 
 		$this->assertSame( Send4WC_Queue::STATUS_PENDING, $row->status );
-		$this->assertSame( 'test-client-id', $row->client_id );
+		$this->assertSame( 'test-client-id', $row->owner );
 
 		$this->reconnectAs( 'workspace-b' );
 		$this->http->fallback( Send4WC_Http_Recorder::response( 202, array( 'status' => 'accepted', 'routed' => true ) ) );
@@ -217,7 +217,7 @@ class Send4WC_Queue_Connection_Test extends Send4WC_Test_Case {
 		$this->assertIsArray( Send4WC_Connection::establish_connection( 'workspace-b', 'another-secret' ) );
 
 		$this->assertSame( 'workspace-b', Send4WC_Settings::connection()['client_id'] );
-		$this->assertSame( 'test-client-id', $this->onlyQueueRow()->client_id, 'The order event belongs to the account it was queued for.' );
+		$this->assertSame( 'test-client-id', $this->onlyQueueRow()->owner, 'The order event belongs to the account it was queued for.' );
 
 		$this->http->fallback( Send4WC_Http_Recorder::response( 202, array( 'status' => 'accepted', 'routed' => true ) ) );
 
@@ -243,7 +243,7 @@ class Send4WC_Queue_Connection_Test extends Send4WC_Test_Case {
 
 		$after = $this->onlyQueueRow();
 
-		$this->assertSame( 'test-client-id', $after->client_id );
+		$this->assertSame( 'test-client-id', $after->owner );
 		$this->assertSame( Send4WC_Queue::STATUS_PENDING, $after->status );
 
 		$this->http->queueToken();
@@ -367,7 +367,7 @@ class Send4WC_Queue_Connection_Test extends Send4WC_Test_Case {
 
 		$this->assertSame( Send4WC_Queue::STATUS_PERMANENT, $their_row->status, 'The old account\'s dead letter is not revived.' );
 		$this->assertSame( 'missing ability', $their_row->last_error );
-		$this->assertSame( 'client-b', $our_row->client_id );
+		$this->assertSame( 'client-b', $our_row->owner );
 		$this->assertSame( Send4WC_Queue::STATUS_PENDING, $our_row->status );
 
 		$this->makeDue( $our_row );
@@ -408,6 +408,137 @@ class Send4WC_Queue_Connection_Test extends Send4WC_Test_Case {
 
 		return is_array( $notice ) ? $notice['message'] : '';
 	}
+
+	/**
+	 * Connect to a workspace through a handshake, as Connect with Send4 does.
+	 *
+	 * @param string      $client_id The API client this connection is given.
+	 * @param string|null $workspace The workspace's key, null for a Send4 that sends none.
+	 * @return void
+	 */
+	private function connectTo( $client_id, $workspace ) {
+		$client = array( 'name' => 'Baldai UAB' );
+
+		if ( null !== $workspace ) {
+			$client['key'] = $workspace;
+		}
+
+		$this->http->queueToken();
+		$this->http->queueHandshake( array( 'order.status.processing' ), 'Baldai UAB', array( 'order.status.cancelled', 'order.status.refunded' ), array( 'client' => $client ) );
+		$this->http->queueStoreSaved();
+
+		$this->assertIsArray( Send4WC_Connection::establish_connection( $client_id, 'secret_0123456789abcdef' ) );
+		$this->http->reset();
+	}
+
+	/**
+	 * Every reconnect is a new API client, the same workspace included, and a
+	 * store reconnects when its key has stopped working: with order events
+	 * waiting. Send4 names the workspace on the handshake, rows are queued
+	 * under that name, and a reconnect to the same workspace sends them.
+	 *
+	 * @return void
+	 */
+	public function test_a_reconnect_to_the_same_workspace_keeps_its_order_events() {
+		$this->connectTo( 'client-first', 'ws_0123456789abcdef0123456789abcdef' );
+
+		$waiting = $this->seed();
+		$failed  = $this->seed( Send4WC_Queue::STATUS_PERMANENT );
+
+		$this->assertSame( 'ws_0123456789abcdef0123456789abcdef', $waiting->owner );
+
+		$this->connectTo( 'client-second', 'ws_0123456789abcdef0123456789abcdef' );
+
+		$this->assertSame( 1, Send4WC_Delivery::requeue(), 'The failed one can be resent.' );
+
+		$this->makeDue( $failed );
+		$this->http->queueToken();
+		$this->http->queue202();
+		$this->http->queue202();
+
+		$summary = Send4WC_Delivery::process_queue();
+
+		$this->assertSame( 2, $summary['delivered'] );
+		$this->assertSame( array(), $this->queueRows() );
+	}
+
+	/**
+	 * The rule the key must not weaken: another workspace's rows stay put.
+	 *
+	 * @return void
+	 */
+	public function test_a_reconnect_to_another_workspace_still_sets_the_rows_aside() {
+		$this->connectTo( 'client-first', 'ws_0123456789abcdef0123456789abcdef' );
+		$this->seed();
+
+		$this->connectTo( 'client-second', 'ws_ffffffffffffffffffffffffffffffff' );
+
+		$this->assertSame( 0, Send4WC_Delivery::process_queue()['attempted'] );
+		$this->assertSame( 0, $this->http->requestCount() );
+		$this->assertSame( Send4WC_Queue::STATUS_PERMANENT, $this->onlyQueueRow()->status );
+		$this->assertSame( 0, Send4WC_Delivery::requeue() );
+	}
+
+	/**
+	 * A Send4 that sends no key leaves the store on its API client id, and a
+	 * reconnect there does not inherit the key of the workspace it left.
+	 *
+	 * @return void
+	 */
+	public function test_a_connection_without_a_key_does_not_keep_the_last_one() {
+		$this->connectTo( 'client-first', 'ws_0123456789abcdef0123456789abcdef' );
+		$this->connectTo( 'client-second', null );
+
+		$this->assertSame( '', Send4WC_Settings::connection()['workspace'] );
+		$this->assertSame( array( 'client-second' ), Send4WC_Queue::owners() );
+	}
+
+	/**
+	 * A store connected before Send4 sent the key learns it on a later
+	 * handshake. What it queued under its API client id until then is still
+	 * its own, and is sent.
+	 *
+	 * @return void
+	 */
+	public function test_rows_queued_before_the_key_arrived_are_still_sent() {
+		$this->connectTo( 'client-first', null );
+		$early = $this->seed();
+
+		$this->assertSame( 'client-first', $early->owner );
+
+		$this->http->queueToken();
+		$this->http->queueHandshake( array( 'order.status.processing' ), 'Baldai UAB', array( 'order.status.cancelled', 'order.status.refunded' ), array( 'client' => array( 'name' => 'Baldai UAB', 'key' => 'ws_0123456789abcdef0123456789abcdef' ) ) );
+		Send4WC_Connection::handshake( true );
+		$this->http->reset();
+
+		$this->assertSame( array( 'ws_0123456789abcdef0123456789abcdef', 'client-first' ), Send4WC_Queue::owners() );
+		$this->assertSame( 'ws_0123456789abcdef0123456789abcdef', $this->seed()->owner, 'New rows go under the key.' );
+
+		foreach ( $this->queueRows() as $row ) {
+			$this->makeDue( $row );
+		}
+
+		$this->http->queue202();
+		$this->http->queue202();
+
+		$this->assertSame( 2, Send4WC_Delivery::process_queue()['delivered'] );
+	}
+
+	/**
+	 * The key is stored on every row and compared in SQL, so only one short
+	 * plain token is ever taken for it.
+	 *
+	 * @return void
+	 */
+	public function test_a_key_that_is_not_a_plain_token_is_no_key() {
+		$this->assertSame( 'ws_0123456789abcdef0123456789abcdef', Send4WC_Settings::workspace_key( array( 'key' => 'ws_0123456789abcdef0123456789abcdef' ) ) );
+
+		foreach ( array( "ws_abc' OR 1=1", 'short', str_repeat( 'a', 65 ), array( 'ws_0123456789abcdef' ), 12345678, "ws_0123456789\n" ) as $bad ) {
+			$this->assertSame( '', Send4WC_Settings::workspace_key( array( 'key' => $bad ) ) );
+		}
+
+		$this->assertSame( '', Send4WC_Settings::workspace_key( null ) );
+	}
 }
 
 /**
@@ -435,4 +566,5 @@ class Send4WC_Queue_Connection_Redirect extends Exception {
 
 		$this->location = $location;
 	}
+
 }

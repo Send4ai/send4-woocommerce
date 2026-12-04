@@ -35,7 +35,7 @@ class Send4WC_Privacy_Test extends Send4WC_Test_Case {
 			array(
 				'event_id'        => $event_id,
 				'topic'           => 'order.status.processing',
-				'client_id'       => 'test-client-id',
+				'owner'           => 'test-client-id',
 				'envelope'        => wp_json_encode(
 					array(
 						'event' => array(
