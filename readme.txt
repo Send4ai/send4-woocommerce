@@ -89,6 +89,11 @@ Only if you want your contact forms followed up too. **Send4** handles forms; th
 
 Yes. The plugin reads orders only through WooCommerce's own functions, so it works whether orders are stored in WooCommerce's own tables or as posts, and with the classic and the block checkout.
 
+== Screenshots ==
+
+1. WooCommerce → Send4: the store is connected, and the order statuses that start a Send4 flow or end its conversation.
+2. What has been sent: order events waiting or failed, the last answer from Send4, and recent activity.
+
 == Changelog ==
 
 = 0.1.0 =
