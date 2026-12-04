@@ -24,6 +24,7 @@
 /composer.json
 /composer.lock
 /docker-compose.yml
+/docker-compose.override.yml
 /Dockerfile.tests
 /Makefile
 /phpcs.xml.dist
