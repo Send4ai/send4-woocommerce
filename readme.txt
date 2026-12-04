@@ -17,10 +17,10 @@ A store that sells sofas, fridges, heat pumps or kitchens has to agree a deliver
 **What it does**
 
 * Sends an order to Send4 when it reaches a status a Send4 flow starts on, your store's own statuses included.
-* Ends the conversation when an order is cancelled or refunded, so nobody is texted about an order that is off.
+* Ends the conversation when an order is cancelled, refunded, put in the bin or deleted, so nobody is texted about an order that is off.
 * Never slows down the checkout: orders are queued in your database and sent outside the request, usually within a minute.
 * Retries for about a day and a half if Send4 is briefly unreachable, so an order is never lost.
-* Tells Send4 your order statuses and product categories, so you pick them by name when you build the flow, and a flow can start only for orders in the categories you choose.
+* Tells Send4 your order statuses and product categories, so you pick them by name when you build the flow, and a flow can start only for orders in the categories you choose. A category includes the ones under it.
 * Warns you when your checkout lets a buyer leave the phone number empty, because such an order cannot be texted.
 * Reports on **Tools → Site Health** when orders are waiting and WordPress's scheduled tasks are not running, the usual reason an order is not sent.
 * Works with WooCommerce's own order tables (HPOS) and with the Cart and Checkout blocks.
@@ -35,7 +35,7 @@ This plugin sends data to Send4 (https://send4.ai), the service it integrates wi
 
 * **Connecting.** Pressing **Connect with Send4** sends your site's address, the address of this plugin's screen in wp-admin and the plugin's name, so that Send4 can create an API key bound to this store and send you back here to finish; the one-time code it returns is then exchanged for that key.
 * **What is sent for an order:** when an order reaches a status a Send4 flow starts on — the order's number, status, total, currency, date, payment method name, shipping method, the buyer's order note and a link to the order in wp-admin; the billing first and last name, email address, phone number and country; the shipping address and phone; up to 20 items with their name, SKU, quantity and product category and tag slugs, and a one-line summary of all items; and the site's language. Order meta is sent only for keys the site names itself, with the `send4wc_order_meta_keys` filter.
-* **What is sent when an order is cancelled or refunded:** the order's id, number and status, and nothing about the buyer, so that Send4 can stop texting about it.
+* **What is sent when an order is cancelled or refunded:** the order's id, number and status, and nothing about the buyer, so that Send4 can stop texting about it. An order put in the bin or deleted is sent the same way, as a cancellation.
 * **When:** usually within a minute of the order's status changing, from WordPress's own scheduled tasks rather than the checkout, and again on retry if an attempt failed. Statuses Send4 has not asked for are never sent.
 * **What the store has.** So that Send4 can offer your statuses and categories by name when you build a flow, the plugin also sends your order statuses (their key and name), your product categories and tags (slug and name), whether your checkout requires a phone number, whether WooCommerce's own order tables are on, and the versions of this plugin, WordPress, PHP and WooCommerce, the site's language and whether the site is part of a multisite network. **No order and no customer is included.** It is sent when you connect, once an hour, shortly after a product category or tag changes, and when you press **Sync now**.
 * **Checking the account.** Once an hour, and when you open the plugin's screen, the plugin asks Send4 which order statuses its flows start on. That request sends nothing but the connection's credentials and the User-Agent described below.
