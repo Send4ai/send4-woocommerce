@@ -468,8 +468,18 @@ class Send4WC_Delivery {
 	 * @return void
 	 */
 	private static function unschedule_when_idle(): void {
-		if ( ! Send4WC_Queue::has_pending() ) {
-			Send4WC_Cron::unschedule();
+		if ( Send4WC_Queue::has_pending() ) {
+			return;
+		}
+
+		Send4WC_Cron::unschedule();
+
+		// An order can be queued between the look above and the unschedule. Its
+		// request saw the event still scheduled, and this run's own Action
+		// Scheduler action still in progress, so it scheduled nothing: without
+		// a second look the row would wait for the hourly sync.
+		if ( Send4WC_Queue::has_pending() ) {
+			Send4WC_Cron::ensure_scheduled();
 		}
 	}
 }

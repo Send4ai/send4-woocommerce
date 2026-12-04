@@ -339,6 +339,9 @@ class Send4WC_Queue {
 	/**
 	 * Is anything still waiting to be delivered?
 	 *
+	 * Asked twice in a row on purpose where a row may arrive in between.
+	 *
+	 * @phpstan-impure
 	 * @return bool
 	 */
 	public static function has_pending(): bool {
