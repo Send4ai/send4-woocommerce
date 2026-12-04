@@ -297,6 +297,12 @@ class Send4WC_Order_Payload {
 	/**
 	 * Up to MAX_TERMS slugs of a product's terms.
 	 *
+	 * A category brings the categories above it: a corner sofa filed under
+	 * "Corner sofas" alone is still in "Sofas", which is how WooCommerce reads
+	 * a coupon's categories, and what a store means when its flow starts for
+	 * "Sofas". The product's own categories come first, so they are the ones
+	 * kept when the limit cuts the list.
+	 *
 	 * @param int    $product_id Product id, 0 for none.
 	 * @param string $taxonomy   product_cat or product_tag.
 	 * @return string[]
@@ -306,13 +312,30 @@ class Send4WC_Order_Payload {
 			return array();
 		}
 
-		$slugs = wp_get_post_terms( $product_id, $taxonomy, array( 'fields' => 'slugs' ) );
+		$terms = wp_get_post_terms( $product_id, $taxonomy );
 
-		if ( ! is_array( $slugs ) ) {
+		if ( ! is_array( $terms ) ) {
 			return array();
 		}
 
-		$slugs = array_slice( array_values( array_filter( array_map( 'strval', $slugs ) ) ), 0, self::MAX_TERMS );
+		$slugs = array();
+		$above = array();
+
+		foreach ( $terms as $term ) {
+			$slugs[] = (string) $term->slug;
+
+			if ( is_taxonomy_hierarchical( $taxonomy ) ) {
+				foreach ( get_ancestors( $term->term_id, $taxonomy, 'taxonomy' ) as $ancestor_id ) {
+					$ancestor = get_term( (int) $ancestor_id, $taxonomy );
+
+					if ( $ancestor instanceof WP_Term ) {
+						$above[] = (string) $ancestor->slug;
+					}
+				}
+			}
+		}
+
+		$slugs = array_slice( array_values( array_unique( array_filter( array_merge( $slugs, $above ) ) ) ), 0, self::MAX_TERMS );
 
 		return array_map(
 			static function ( $slug ) {

@@ -384,6 +384,46 @@ class Send4WC_Order_Payload_Test extends Send4WC_Test_Case {
 	}
 
 	/**
+	 * A product filed under "Corner sofas" alone is in "Sofas" too, so a flow
+	 * that starts for "Sofas" starts for it. Its own category comes first.
+	 *
+	 * @return void
+	 */
+	public function test_an_item_carries_the_categories_above_its_own() {
+		$parent = wp_insert_term( 'Sofos', 'product_cat', array( 'slug' => 'sofos' ) );
+		$middle = wp_insert_term(
+			'Kampinės sofos',
+			'product_cat',
+			array(
+				'slug'   => 'kampines-sofos',
+				'parent' => $parent['term_id'],
+			)
+		);
+		$child  = wp_insert_term(
+			'Odinės kampinės sofos',
+			'product_cat',
+			array(
+				'slug'   => 'odines-kampines-sofos',
+				'parent' => $middle['term_id'],
+			)
+		);
+
+		$product = new WC_Product_Simple();
+		$product->set_name( 'Sofa Riga' );
+		$product->set_regular_price( '500' );
+		$product->set_category_ids( array( $child['term_id'] ) );
+		$product->save();
+
+		$order = wc_create_order();
+		$order->add_product( $product, 1 );
+		$order->save();
+
+		$event = Send4WC_Order_Payload::build( Send4WC_Order_Payload::reference( $order, 'order.status.processing', true ) );
+
+		$this->assertSame( array( 'odines-kampines-sofos', 'kampines-sofos', 'sofos' ), $event['items'][0]['categories'] );
+	}
+
+	/**
 	 * A delivery-date plugin's field reaches Send4 only when the store names it.
 	 *
 	 * @return void
