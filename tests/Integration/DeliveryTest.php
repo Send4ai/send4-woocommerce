@@ -414,6 +414,10 @@ class Send4WC_Delivery_Test extends Send4WC_Test_Case {
 		$order = $this->makeOrder();
 
 		$this->queueEvent( $order );
+
+		// Deleting queues a cancellation of its own while Send4 wants those;
+		// this is about the start event alone.
+		$this->wantTopics( array( 'order.status.processing' ), array() );
 		$order->delete( true );
 
 		$this->http->queueToken();

@@ -82,6 +82,86 @@ class Send4WC_Store_Events_Test extends Send4WC_Test_Case {
 	}
 
 	/**
+	 * An order in the bin is off as far as its buyer goes, and binning it
+	 * changes no status the other hooks see. It goes as a cancellation, with
+	 * the order's number alone, and is built for the binned order.
+	 *
+	 * @return void
+	 */
+	public function test_an_order_put_in_the_bin_ends_its_conversation() {
+		$order = $this->makeOrder();
+		$order->update_status( 'processing' );
+		$this->emptyQueue();
+
+		$order->delete( false );
+
+		$row      = $this->onlyQueueRow();
+		$envelope = Send4WC_Queue::envelope( $row );
+
+		$this->assertSame( 'order.status.cancelled', $row->topic );
+		$this->assertFalse( $envelope['full'] );
+
+		$event = Send4WC_Order_Payload::build( $envelope );
+
+		$this->assertIsArray( $event );
+		$this->assertSame( 'cancelled', $event['order']['status'] );
+		$this->assertArrayNotHasKey( 'customer', $event );
+	}
+
+	/**
+	 * The same for an order deleted outright: queued while it can still be
+	 * read, and sent without its number once it is gone.
+	 *
+	 * @return void
+	 */
+	public function test_a_deleted_order_ends_its_conversation() {
+		$order = $this->makeOrder();
+		$order->update_status( 'processing' );
+		$this->emptyQueue();
+		$id = $order->get_id();
+
+		$order->delete( true );
+
+		$row = $this->onlyQueueRow();
+
+		$this->assertSame( 'order.status.cancelled', $row->topic );
+
+		$event = Send4WC_Order_Payload::build( Send4WC_Queue::envelope( $row ) );
+
+		$this->assertIsArray( $event );
+		$this->assertSame( (string) $id, $event['order']['id'] );
+	}
+
+	/**
+	 * A flow that starts on a cancellation texts the buyer about it. A store
+	 * bins test orders and duplicates too, so the bin never starts that flow.
+	 *
+	 * @return void
+	 */
+	public function test_the_bin_never_starts_a_flow() {
+		$this->wantTopics( array( 'order.status.cancelled' ) );
+
+		$order = $this->makeOrder();
+		$order->delete( false );
+
+		$this->assertSame( array(), $this->queueRows() );
+	}
+
+	/**
+	 * Nothing is sent for the bin while Send4 asked for no cancellations.
+	 *
+	 * @return void
+	 */
+	public function test_the_bin_is_not_sent_when_send4_wants_no_cancellations() {
+		$this->wantTopics( array( 'order.status.processing' ), array() );
+
+		$order = $this->makeOrder();
+		$order->delete( false );
+
+		$this->assertSame( array(), $this->queueRows() );
+	}
+
+	/**
 	 * A status Send4 did not ask for never leaves the store.
 	 *
 	 * @return void
