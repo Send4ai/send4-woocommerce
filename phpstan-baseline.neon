@@ -1,0 +1,28 @@
+parameters:
+	ignoreErrors:
+		# An artefact of the analysis environment, inherited with the core from
+		# send4-wordpress: szepeviktor/phpstan-wordpress pins ABSPATH to '/' and
+		# marks it dynamic, so PHPStan cannot resolve the path to a file.
+		-
+			message: '#^Path in require_once\(\) "1wp\-admin/includes/plugin\.php" is not a file or it does not exist\.$#'
+			identifier: requireOnce.fileNotFound
+			count: 1
+			path: includes/class-send4wc-installer.php
+
+		-
+			message: '#^Path in require_once\(\) "wp\-admin/includes/plugin\.php" is not a file or it does not exist\.$#'
+			identifier: requireOnce.fileNotFound
+			count: 1
+			path: includes/class-send4wc-installer.php
+
+		-
+			message: '#^Path in require_once\(\) "1wp\-admin/includes/upgrade\.php" is not a file or it does not exist\.$#'
+			identifier: requireOnce.fileNotFound
+			count: 1
+			path: includes/class-send4wc-queue.php
+
+		-
+			message: '#^Path in require_once\(\) "wp\-admin/includes/upgrade\.php" is not a file or it does not exist\.$#'
+			identifier: requireOnce.fileNotFound
+			count: 1
+			path: includes/class-send4wc-queue.php
