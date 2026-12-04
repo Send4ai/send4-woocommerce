@@ -75,6 +75,12 @@ class Send4WC_Queue {
 		// dedupes per client, so a row sent under a different client would
 		// be an order in somebody else's workspace. The same goes for
 		// uniqueness: one row per event *per client*.
+		//
+		// That key is on the first 120 and 64 characters, which is more than
+		// either value has (an event id is under 100, a client id about 30).
+		// Whole, the two columns are 1528 bytes in utf8mb4, and MyISAM, still
+		// the default engine on some hosts, refuses a key over 1000: the table
+		// was not created there and every order event was lost.
 		$sql = "CREATE TABLE {$table} (
 	id bigint(20) unsigned NOT NULL auto_increment,
 	event_id varchar(191) NOT NULL,
@@ -88,7 +94,7 @@ class Send4WC_Queue {
 	updated_at datetime NOT NULL DEFAULT '1970-01-01 00:00:00',
 	last_error text NULL,
 	PRIMARY KEY  (id),
-	UNIQUE KEY event_client (event_id,client_id),
+	UNIQUE KEY event_client (event_id(120),client_id(64)),
 	KEY status_next_attempt_at (status,next_attempt_at),
 	KEY topic (topic)
 ) {$collate};";

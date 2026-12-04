@@ -194,6 +194,20 @@ class Send4WC_Installer_Test extends Send4WC_Test_Case {
 		}
 
 		$this->assertSame( array( 'event_id', 'client_id' ), $unique['event_client'] );
+
+		// MyISAM, still the default engine on some hosts, refuses a key over
+		// 1000 bytes, and a utf8mb4 character counts as four. The two whole
+		// columns are 1528: the table was not created there at all.
+		$bytes = 0;
+
+		foreach ( $indexes as $index ) {
+			if ( 'event_client' === $index->Key_name ) { // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
+				$this->assertNotNull( $index->Sub_part, 'Each column of the key is indexed by a prefix.' ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
+				$bytes += 4 * (int) $index->Sub_part; // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
+			}
+		}
+
+		$this->assertLessThanOrEqual( 1000, $bytes );
 		$this->assertArrayNotHasKey( 'event_id', $unique, 'A key on the event alone would refuse the new account\'s row.' );
 	}
 
