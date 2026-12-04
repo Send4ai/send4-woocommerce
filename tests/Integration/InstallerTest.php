@@ -122,7 +122,7 @@ class Send4WC_Installer_Test extends Send4WC_Test_Case {
 
 		Send4WC_Installer::install();
 
-		$this->assertSame( 1, Send4WC_Installer::DB_VERSION );
+		$this->assertSame( 2, Send4WC_Installer::DB_VERSION );
 		$this->assertSame( Send4WC_Installer::DB_VERSION, (int) get_option( Send4WC_Installer::DB_VERSION_OPTION ) );
 	}
 
@@ -193,7 +193,7 @@ class Send4WC_Installer_Test extends Send4WC_Test_Case {
 			}
 		}
 
-		$this->assertSame( array( 'event_id', 'client_id' ), $unique['event_client'] );
+		$this->assertSame( array( 'event_id', 'owner' ), $unique['event_owner'] );
 
 		// MyISAM, still the default engine on some hosts, refuses a key over
 		// 1000 bytes, and a utf8mb4 character counts as four. The two whole
@@ -201,7 +201,7 @@ class Send4WC_Installer_Test extends Send4WC_Test_Case {
 		$bytes = 0;
 
 		foreach ( $indexes as $index ) {
-			if ( 'event_client' === $index->Key_name ) { // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
+			if ( 'event_owner' === $index->Key_name ) { // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
 				$this->assertNotNull( $index->Sub_part, 'Each column of the key is indexed by a prefix.' ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
 				$bytes += 4 * (int) $index->Sub_part; // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
 			}
@@ -212,9 +212,47 @@ class Send4WC_Installer_Test extends Send4WC_Test_Case {
 	}
 
 	/**
-	 * The columns the queue writes. Send4 dedupes per API client, so a
-	 * row says which client it was queued under; sent under another it would
-	 * be an order in somebody else's workspace.
+	 * A table from a development build, where a row's owner was `client_id`
+	 * under the key `event_client`, becomes the current one with its rows.
+	 * dbDelta() alone would have left the old column and its key in place.
+	 *
+	 * @return void
+	 */
+	public function test_a_table_from_a_development_build_is_brought_up_to_date() {
+		global $wpdb;
+
+		$table = Send4WC_Queue::table();
+
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$wpdb->query( "ALTER TABLE {$table} DROP INDEX event_owner, CHANGE owner client_id varchar(191) NOT NULL DEFAULT '', ADD UNIQUE KEY event_client (event_id(120),client_id(64))" );
+		$wpdb->insert(
+			$table,
+			array(
+				'event_id'  => 'woo:7:order.status.processing',
+				'topic'     => 'order.status.processing',
+				'client_id' => 'test-client-id',
+				'envelope'  => '{}',
+			)
+		);
+
+		Send4WC_Queue::install();
+
+		$columns = $wpdb->get_col( "DESCRIBE {$table}" );
+		$keys    = $wpdb->get_col( "SHOW INDEX FROM {$table}", 2 );
+		// phpcs:enable
+
+		$this->assertContains( 'owner', $columns );
+		$this->assertNotContains( 'client_id', $columns );
+		$this->assertContains( 'event_owner', $keys );
+		$this->assertNotContains( 'event_client', $keys );
+		$this->assertNotNull( Send4WC_Queue::find_by_event_id( 'woo:7:order.status.processing', 'test-client-id' ) );
+
+		$this->emptyQueue();
+	}
+
+	/**
+	 * The columns the queue writes. A row says which workspace it was queued
+	 * for; sent to another it would be an order in somebody else's account.
 	 *
 	 * @return void
 	 */
@@ -226,7 +264,7 @@ class Send4WC_Installer_Test extends Send4WC_Test_Case {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		$columns = $wpdb->get_col( "DESCRIBE {$table}" );
 
-		foreach ( array( 'event_id', 'topic', 'client_id', 'envelope', 'attempts', 'status', 'next_attempt_at', 'last_error' ) as $column ) {
+		foreach ( array( 'event_id', 'topic', 'owner', 'envelope', 'attempts', 'status', 'next_attempt_at', 'last_error' ) as $column ) {
 			$this->assertContains( $column, $columns );
 		}
 	}

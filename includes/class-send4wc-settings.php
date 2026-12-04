@@ -22,7 +22,7 @@ class Send4WC_Settings {
 	/**
 	 * Connection settings: client id, secret, and what the last handshake said.
 	 *
-	 * @return array{client_id:string,client_secret:string,client_name:string,connected_at:string,connect_id:string,connect_secret:string}
+	 * @return array{client_id:string,client_secret:string,client_name:string,workspace:string,connected_at:string,connect_id:string,connect_secret:string}
 	 */
 	public static function connection(): array {
 		$stored = get_option( self::CONNECTION_OPTION, array() );
@@ -32,6 +32,9 @@ class Send4WC_Settings {
 			'client_id'      => '',
 			'client_secret'  => '',
 			'client_name'    => '',
+			// The workspace's own name, the same after a reconnect. See
+			// Send4WC_Queue::owners().
+			'workspace'      => '',
 			'connected_at'   => '',
 			// Only live between starting a connection and redeeming it.
 			'connect_id'     => '',
@@ -73,6 +76,22 @@ class Send4WC_Settings {
 		delete_option( self::SYNC_OPTION );
 		Send4WC_Api_Client::forget_token();
 		Send4WC_Minimum_Version::forget();
+	}
+
+	/**
+	 * The workspace key in a handshake's `client` block, '' when there is none.
+	 *
+	 * Send4 sends `ws_` and 32 hex characters. Read a little wider, like the
+	 * secret below, and never as anything but one short plain token: it is
+	 * stored on every queue row and compared in SQL.
+	 *
+	 * @param mixed $client The handshake's `client` block.
+	 * @return string
+	 */
+	public static function workspace_key( $client ): string {
+		$key = is_array( $client ) && isset( $client['key'] ) && is_string( $client['key'] ) ? $client['key'] : '';
+
+		return 1 === preg_match( '/\A[A-Za-z0-9_-]{8,64}\z/', $key ) ? $key : '';
 	}
 
 	/**

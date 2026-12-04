@@ -722,7 +722,7 @@ class Send4WC_Queue_Test extends Send4WC_Test_Case {
 		$rows = $this->queueDue( 2 );
 
 		for ( $death = 0; $death < Send4WC_Queue::MAX_ATTEMPTS; $death++ ) {
-			$poisoned = Send4WC_Queue::find_by_event_id( $rows[0]->event_id, Send4WC_Queue::current_client_id() );
+			$poisoned = Send4WC_Queue::find_by_event_id( $rows[0]->event_id, Send4WC_Queue::owner() );
 
 			$this->assertTrue( Send4WC_Queue::claim( $poisoned ) );
 			$this->makeDue( $poisoned );
@@ -737,7 +737,7 @@ class Send4WC_Queue_Test extends Send4WC_Test_Case {
 		$this->assertSame( 1, $summary['failed'] );
 		$this->assertCount( 1, $this->http->requestsTo( self::STORE_EVENTS ), 'Only the row behind it was sent.' );
 
-		$parked = Send4WC_Queue::find_by_event_id( $rows[0]->event_id, Send4WC_Queue::current_client_id() );
+		$parked = Send4WC_Queue::find_by_event_id( $rows[0]->event_id, Send4WC_Queue::owner() );
 
 		$this->assertSame( Send4WC_Queue::STATUS_FAILED, $parked->status );
 		$this->assertStringContainsString( 'memory or time', $parked->last_error );

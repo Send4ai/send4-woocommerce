@@ -133,12 +133,12 @@ class Send4WC_Delivery {
 			return $summary;
 		}
 
-		// Rows queued under another API client belong to another workspace.
-		// Send4 dedupes per client, so sending one here would be accepted as
-		// an order of the wrong account. Parked, never sent; retention
-		// deletes it like any other dead letter.
+		// Rows queued for another workspace would be accepted by this one as
+		// its own orders. Parked, never sent; retention deletes them like any
+		// other dead letter. A reconnect to the same workspace leaves its rows
+		// where they are: see Send4WC_Queue::owners().
 		$quarantined = Send4WC_Queue::quarantine_foreign(
-			Send4WC_Queue::current_client_id(),
+			Send4WC_Queue::owners(),
 			__( 'Queued while this site was connected to a different Send4 account, so it was not sent to this one.', 'send4-for-woocommerce' )
 		);
 
@@ -453,7 +453,7 @@ class Send4WC_Delivery {
 			return 0;
 		}
 
-		$moved = Send4WC_Queue::requeue( Send4WC_Queue::current_client_id() );
+		$moved = Send4WC_Queue::requeue( Send4WC_Queue::owners() );
 
 		if ( $moved > 0 ) {
 			Send4WC_Cron::ensure_scheduled();

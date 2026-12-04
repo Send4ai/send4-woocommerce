@@ -38,8 +38,7 @@ class Send4WC_Cli {
 	 * : The API client ID from your Send4 dashboard.
 	 *
 	 * --client-secret=<secret>
-	 * : The API client secret. Pass - to read it from STDIN instead, which keeps
-	 * : it out of the process arguments on a shared or logged host.
+	 * : The API client secret. Pass - to read it from STDIN instead: that keeps it out of the process arguments on a shared or logged host.
 	 *
 	 * [--url-base=<url>]
 	 * : Override the Send4 URL. Ignored when SEND4WC_API_BASE_URL is defined.
