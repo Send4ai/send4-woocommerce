@@ -47,12 +47,38 @@ const server = http.createServer( ( request, response ) => {
 /**
  * Join frames into a GIF. A frame that repeats the one before is one frame held.
  *
+ * A GIF frame holds 256 colours, and a frame left to choose its own can lose
+ * white to the mint around it: the colours it merges are the ones nearest each
+ * other, and what a frame paints stays until something is drawn over it. Given
+ * the card at rest, every frame is drawn in the 255 colours that card uses
+ * most, its flat colours exactly and the commonest shades at the edges of its
+ * letters, which leaves one for "as the frame before".
+ *
+ * Such a GIF is also optimised in two steps. `-layers Optimize` is the same
+ * two in one, and it writes each frame in about a third of its colours.
+ *
  * @param {{file: string, ms: number}[]} frames  The frames and how long each is shown.
  * @param {string}                       target  The GIF to write.
  * @param {string[]}                     [scale] Arguments that resize each frame.
+ * @param {string[]}                     [rest]  Frames of the card at rest, whose colours every frame is drawn in.
  */
-const gif = ( frames, target, scale = [] ) => {
+const gif = ( frames, target, scale = [], rest = [] ) => {
 	const held = [];
+	const colours = [];
+	const layers = rest.length ? [ '-layers', 'OptimizeFrame', '-layers', 'OptimizeTransparency' ] : [ '-layers', 'Optimize' ];
+
+	if ( rest.length ) {
+		const counted = execFileSync( 'magick', [ ...rest, '+append', '-format', '%c', 'histogram:info:' ], { maxBuffer: 64 * 1024 * 1024 } ).toString();
+		const most = [ ...counted.matchAll( /^\s*(\d+):\s*\(\s*(\d+),\s*(\d+),\s*(\d+)/gm ) ]
+			.map( ( found ) => found.slice( 1 ).map( Number ) )
+			.sort( ( a, b ) => b[ 0 ] - a[ 0 ] )
+			.slice( 0, 255 );
+		const palette = path.join( tmp, `${ path.basename( target ) }-palette.ppm` );
+
+		// A picture one pixel high, a pixel for each colour.
+		fs.writeFileSync( palette, `P3\n${ most.length } 1\n255\n${ most.map( ( colour ) => colour.slice( 1 ).join( ' ' ) ).join( '\n' ) }\n` );
+		colours.push( '-dither', 'None', '-remap', palette );
+	}
 
 	for ( const frame of frames ) {
 		const last = held[ held.length - 1 ];
@@ -70,7 +96,7 @@ const gif = ( frames, target, scale = [] ) => {
 		args.push( '-delay', String( Math.max( 2, Math.round( frame.ms / 10 ) ) ), frame.file );
 	}
 
-	execFileSync( 'magick', [ ...args, ...scale, '-loop', '0', '-layers', 'Optimize', target ] );
+	execFileSync( 'magick', [ ...args, ...scale, ...colours, '-loop', '0', ...layers, target ] );
 	console.log( path.basename( target ), held.length, 'frames' );
 };
 
@@ -179,7 +205,8 @@ const gif = ( frames, target, scale = [] ) => {
 			// The finished card stays for a while before the loop starts again.
 			frames.push( { file: last, ms: 3200 } );
 			await page.close();
-			gif( frames, path.join( out, `screenshot-${ card }.gif` ) );
+			// At rest twice: before anything has happened, and when all of it has.
+			gif( frames, path.join( out, `screenshot-${ card }.gif` ), [], [ frames[ 0 ].file, last ] );
 		}
 	}
 
