@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-30T10:55:50+00:00\n"
+"POT-Creation-Date: 2026-12-04T13:22:02+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: send4-for-woocommerce\n"
@@ -67,7 +67,7 @@ msgstr ""
 
 #. translators: %s: Send4 account name.
 #: admin/views/dashboard.php:82
-#: includes/class-send4wc-admin.php:250
+#: includes/class-send4wc-admin.php:256
 #, php-format
 msgid "Connected to %s."
 msgstr ""
@@ -163,7 +163,7 @@ msgstr ""
 
 #: admin/views/dashboard.php:233
 #: admin/views/dashboard.php:288
-#: includes/class-send4wc-admin.php:591
+#: includes/class-send4wc-admin.php:597
 msgid "Failed"
 msgstr ""
 
@@ -279,96 +279,96 @@ msgstr ""
 msgid "Open web app"
 msgstr ""
 
-#: includes/class-send4wc-admin.php:130
+#: includes/class-send4wc-admin.php:136
 msgid "Settings"
 msgstr ""
 
-#: includes/class-send4wc-admin.php:217
-#: includes/class-send4wc-admin.php:493
+#: includes/class-send4wc-admin.php:223
+#: includes/class-send4wc-admin.php:499
 msgid "You do not have permission to configure Send4."
 msgstr ""
 
 #. translators: %s: why Send4 refused, e.g. "Send4 rejected these credentials."
-#: includes/class-send4wc-admin.php:239
+#: includes/class-send4wc-admin.php:245
 #, php-format
 msgid "%s The new credentials were not saved; this site is still using the ones it had."
 msgstr ""
 
 #. translators: %s: why Send4 refused, e.g. "Send4 rejected these credentials."
-#: includes/class-send4wc-admin.php:241
+#: includes/class-send4wc-admin.php:247
 #, php-format
 msgid "%s The credentials were not saved."
 msgstr ""
 
-#: includes/class-send4wc-admin.php:306
+#: includes/class-send4wc-admin.php:312
 msgid "That connection did not start here. Try connecting again."
 msgstr ""
 
 #. translators: 1: Send4 account name, 2: number of order statuses.
-#: includes/class-send4wc-admin.php:351
+#: includes/class-send4wc-admin.php:357
 #, php-format
 msgid "Connected to %1$s. A flow starts on %2$d order status."
 msgid_plural "Connected to %1$s. Flows start on %2$d order statuses."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/class-send4wc-admin.php:377
+#: includes/class-send4wc-admin.php:383
 msgid "Disconnected from Send4. No order is sent until this store connects again."
 msgstr ""
 
-#: includes/class-send4wc-admin.php:391
+#: includes/class-send4wc-admin.php:397
 msgid "Connect this store to Send4 before syncing it."
 msgstr ""
 
-#: includes/class-send4wc-admin.php:404
+#: includes/class-send4wc-admin.php:410
 msgid "Synced. Send4 has this store's order statuses and categories, and the store knows which statuses to send."
 msgstr ""
 
 #. translators: 1: attempted count, 2: delivered count.
-#: includes/class-send4wc-admin.php:423
+#: includes/class-send4wc-admin.php:429
 #, php-format
 msgid "Sent %1$s queued order event; %2$s delivered."
 msgid_plural "Sent %1$s queued order events; %2$s delivered."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/class-send4wc-admin.php:446
+#: includes/class-send4wc-admin.php:452
 msgid "Activity log cleared."
 msgstr ""
 
-#: includes/class-send4wc-admin.php:462
+#: includes/class-send4wc-admin.php:468
 msgid "Connect this store to Send4 before resending failed order events."
 msgstr ""
 
-#: includes/class-send4wc-admin.php:468
+#: includes/class-send4wc-admin.php:474
 msgid "There were no failed order events for this Send4 account to resend."
 msgstr ""
 
 #. translators: %d: number of order events.
-#: includes/class-send4wc-admin.php:475
+#: includes/class-send4wc-admin.php:481
 #, php-format
 msgid "%d failed order event will be resent within a minute."
 msgid_plural "%d failed order events will be resent within a minute."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/class-send4wc-admin.php:583
+#: includes/class-send4wc-admin.php:589
 msgid "Delivered"
 msgstr ""
 
-#: includes/class-send4wc-admin.php:585
+#: includes/class-send4wc-admin.php:591
 msgid "Already received"
 msgstr ""
 
-#: includes/class-send4wc-admin.php:587
+#: includes/class-send4wc-admin.php:593
 msgid "Delivered, no flow started"
 msgstr ""
 
-#: includes/class-send4wc-admin.php:589
+#: includes/class-send4wc-admin.php:595
 msgid "Queued for retry"
 msgstr ""
 
-#: includes/class-send4wc-admin.php:593
+#: includes/class-send4wc-admin.php:599
 msgid "No order events yet"
 msgstr ""
 
@@ -517,8 +517,12 @@ msgstr ""
 msgid "Queued while this site was connected to a different Send4 account, so it was not sent to this one."
 msgstr ""
 
+#: includes/class-send4wc-delivery.php:212
+msgid "The site ran out of memory or time each time it tried to send this order event, so it gave up. Resend it once the cause is fixed."
+msgstr ""
+
 #. translators: %s: the PHP error class, e.g. TypeError.
-#: includes/class-send4wc-delivery.php:401
+#: includes/class-send4wc-delivery.php:420
 #, php-format
 msgid "An error on this site stopped the order event from being sent (%s)."
 msgstr ""

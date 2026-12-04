@@ -206,6 +206,25 @@ class Send4WC_Delivery {
 				break;
 			}
 
+			if ( Send4WC_Queue::exhausted( $row ) ) {
+				// Claimed ten times and never recorded: PHP stopped on it each
+				// time. Parked before it stops this run as well.
+				$message = __( 'The site ran out of memory or time each time it tried to send this order event, so it gave up. Resend it once the cause is fixed.', 'send4-for-woocommerce' );
+
+				Send4WC_Queue::give_up( $row, $message );
+				Send4WC_Settings::record_delivery( 'failed', $message );
+				Send4WC_Logger::log(
+					'error',
+					'Order event given up: the worker stopped every time it was sent.',
+					array(
+						'topic'    => $row->topic,
+						'event_id' => $row->event_id,
+					)
+				);
+				++$summary['failed'];
+				continue;
+			}
+
 			if ( ! Send4WC_Queue::claim( $row ) ) {
 				// Another run took it between our SELECT and now.
 				continue;

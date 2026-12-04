@@ -252,6 +252,12 @@ class Send4WC_Queue {
 	 * SELECTed wins. A worker that dies mid-send needs no cleanup — once the
 	 * lease runs out the row is simply due again.
 	 *
+	 * The attempt is counted here, before anything is sent. Whatever the
+	 * worker records afterwards writes the same number, so nothing is counted
+	 * twice; but a worker that PHP stopped (out of memory, out of time) records
+	 * nothing, and its row would otherwise come back uncounted every time the
+	 * lease ended. See exhausted().
+	 *
 	 * @param object $row Row as returned by due().
 	 * @phpstan-param Send4WCQueueRow $row
 	 * @return bool True when this worker now owns the row.
@@ -264,9 +270,10 @@ class Send4WC_Queue {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		$claimed = $wpdb->query(
 			$wpdb->prepare(
-				'UPDATE %i SET next_attempt_at = %s WHERE id = %d AND status = %s AND next_attempt_at = %s',
+				'UPDATE %i SET next_attempt_at = %s, attempts = attempts + 1, updated_at = %s WHERE id = %d AND status = %s AND next_attempt_at = %s',
 				$table,
 				gmdate( 'Y-m-d H:i:s', time() + self::LEASE_SECONDS ),
+				gmdate( 'Y-m-d H:i:s' ),
 				(int) $row->id,
 				self::STATUS_PENDING,
 				(string) $row->next_attempt_at
@@ -274,6 +281,51 @@ class Send4WC_Queue {
 		);
 
 		return 1 === (int) $claimed;
+	}
+
+	/**
+	 * Has a row that is still pending used up its attempts?
+	 *
+	 * A failure the worker records parks the row itself at MAX_ATTEMPTS, so a
+	 * pending row can only get here by being claimed that many times with
+	 * nothing recorded: each time, PHP stopped while its event was built or
+	 * sent. It is due first in every run, so it would stop every run, and the
+	 * order events behind it would wait with it.
+	 *
+	 * @param object $row Row as returned by due().
+	 * @phpstan-param Send4WCQueueRow $row
+	 * @return bool
+	 */
+	public static function exhausted( $row ): bool {
+		return (int) $row->attempts >= self::MAX_ATTEMPTS;
+	}
+
+	/**
+	 * Park a row that exhausted() its attempts, without another one.
+	 *
+	 * @param object $row   Queue row.
+	 * @phpstan-param Send4WCQueueRow $row
+	 * @param string $error Failure detail.
+	 * @return void
+	 */
+	public static function give_up( $row, $error ): void {
+		global $wpdb;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$wpdb->update(
+			self::table(),
+			array(
+				'status'     => self::STATUS_FAILED,
+				'updated_at' => gmdate( 'Y-m-d H:i:s' ),
+				'last_error' => (string) $error,
+			),
+			array(
+				'id'     => (int) $row->id,
+				'status' => self::STATUS_PENDING,
+			),
+			array( '%s', '%s', '%s' ),
+			array( '%d', '%s' )
+		);
 	}
 
 	/**

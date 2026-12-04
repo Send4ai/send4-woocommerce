@@ -692,6 +692,58 @@ class Send4WC_Queue_Test extends Send4WC_Test_Case {
 	}
 
 	/**
+	 * The attempt is counted when the row is claimed, so a worker that PHP
+	 * stopped mid-send has still used one. What a worker that lived records
+	 * afterwards is the same number, not one more.
+	 *
+	 * @return void
+	 */
+	public function test_a_claim_counts_the_attempt_once() {
+		$this->queueDue( 1 );
+		$snapshot = Send4WC_Queue::due()[0];
+
+		$this->assertTrue( Send4WC_Queue::claim( $snapshot ) );
+		$this->assertSame( 1, (int) $this->onlyQueueRow()->attempts );
+
+		Send4WC_Queue::record_failure( $snapshot, 'timed out' );
+
+		$this->assertSame( 1, (int) $this->onlyQueueRow()->attempts );
+	}
+
+	/**
+	 * An order event that stops PHP every time it is sent (out of memory, out
+	 * of time) is never recorded as failed, and is the first row of every run.
+	 * After ten claims it is parked without another try, where the screen shows
+	 * it, and the order events behind it go.
+	 *
+	 * @return void
+	 */
+	public function test_a_row_that_stops_the_worker_every_time_is_parked() {
+		$rows = $this->queueDue( 2 );
+
+		for ( $death = 0; $death < Send4WC_Queue::MAX_ATTEMPTS; $death++ ) {
+			$poisoned = Send4WC_Queue::find_by_event_id( $rows[0]->event_id, Send4WC_Queue::current_client_id() );
+
+			$this->assertTrue( Send4WC_Queue::claim( $poisoned ) );
+			$this->makeDue( $poisoned );
+		}
+
+		$this->http->queueToken();
+		$this->http->queue202();
+
+		$summary = Send4WC_Delivery::process_queue();
+
+		$this->assertSame( 1, $summary['delivered'] );
+		$this->assertSame( 1, $summary['failed'] );
+		$this->assertCount( 1, $this->http->requestsTo( self::STORE_EVENTS ), 'Only the row behind it was sent.' );
+
+		$parked = Send4WC_Queue::find_by_event_id( $rows[0]->event_id, Send4WC_Queue::current_client_id() );
+
+		$this->assertSame( Send4WC_Queue::STATUS_FAILED, $parked->status );
+		$this->assertStringContainsString( 'memory or time', $parked->last_error );
+	}
+
+	/**
 	 * A 429 says how long to wait. Retrying sooner earns another 429 and burns
 	 * one of the ten attempts.
 	 *
