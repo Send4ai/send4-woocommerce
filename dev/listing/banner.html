@@ -1,0 +1,88 @@
+<!doctype html>
+<!--
+	The WordPress.org banner, as a page.
+
+	.wordpress-org/banner-1544x500.png is a screenshot of this file at a 1544 by
+	500 viewport, and banner-772x250.png is that, halved.
+
+	It is the forms plugin's banner with an order in place of a form lead: the
+	dark emerald band, a Newsreader headline with its second sentence in the
+	accent colour, Hanken Grotesk for everything else, the "send" wordmark with
+	the mark as its 4, and one conversation by text, from the order being ready
+	to the delivery being booked.
+
+	WordPress.org prints the plugin's name under the banner, so the banner does
+	not repeat it, and draws the banner 1160 pixels wide or less. What it says
+	instead is who the plugin is for: the wordmark, "for", and the Woo logo.
+
+	The Woo logo is the one WooCommerce ships as assets/images/woo-logo.svg,
+	drawn as it comes: its own paths and its own purple, on white, with room
+	around it. Replace it from there when the logo changes; do not redraw it.
+
+	It needs both typefaces beside this file: hanken.woff2 and newsreader.woff2,
+	the variable files from @fontsource-variable/hanken-grotesk and
+	@fontsource-variable/newsreader. Open the page through any local web server.
+	The wording follows the website's rules: "about a minute", never a count of
+	seconds, and one offered time.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Send4 for WooCommerce banner</title>
+<style>
+@font-face { font-family: "Hanken Grotesk"; src: url("hanken.woff2") format("woff2"); font-weight: 100 900; font-display: block; }
+@font-face { font-family: "Newsreader"; src: url("newsreader.woff2") format("woff2"); font-weight: 200 800; font-display: block; }
+:root { --band: #064e3b; --on-band: #ecfdf5; --accent: #6ee7b7; --soft: #a7f3d0; --ink: #0f172a; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; }
+body { font-family: "Hanken Grotesk", ui-sans-serif, system-ui, sans-serif; color: var(--on-band); background: var(--band); -webkit-font-smoothing: antialiased; overflow: hidden; }
+
+.stage { position: relative; width: 1544px; height: 500px; overflow: hidden; background: var(--band); }
+
+.copy { position: absolute; left: 96px; top: 44px; bottom: 50px; width: 840px; display: flex; flex-direction: column; }
+.lockup { display: flex; align-items: center; gap: 16px; height: 36px; }
+.wordmark { display: flex; align-items: baseline; gap: 2px; font-size: 30px; font-weight: 600; letter-spacing: -.03em; }
+.wordmark svg { width: 27px; height: 27px; transform: translateY(4px); }
+.lockup .for { font-size: 21px; font-weight: 500; color: var(--soft); }
+.woo { display: flex; align-items: center; border-radius: 12px; background: #fff; padding: 12px 18px; }
+.woo svg { display: block; width: 110px; height: 30px; }
+h1 { margin-top: 46px; font-family: "Newsreader", serif; font-weight: 400; font-size: 68px; line-height: .98; letter-spacing: -.025em; white-space: nowrap; }
+h1 span { display: block; color: var(--accent); }
+.what { margin-top: 26px; max-width: 33em; font-size: 21px; line-height: 1.45; color: var(--soft); }
+.what span { white-space: nowrap; }
+.forms { margin-top: auto; font-size: 20px; font-weight: 500; color: var(--on-band); opacity: .8; }
+
+.talk { position: absolute; left: 992px; top: 34px; width: 456px; border-radius: 16px; background: #f8fafc; border: 1px solid rgba(236, 253, 245, .35); padding: 24px 26px; color: var(--ink); display: flex; flex-direction: column; gap: 10px; z-index: 2; }
+.talk .meta { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: #64748b; margin-bottom: 4px; }
+.talk .meta b { margin-left: auto; border-radius: 999px; background: #e2e8f0; padding: 3px 12px; font-size: 14px; font-weight: 600; color: #475569; }
+.msg { max-width: 86%; padding: 10px 14px; font-size: 16px; line-height: 1.45; }
+.msg.ai { align-self: flex-end; border-radius: 14px 14px 4px 14px; background: var(--ink); color: #f8fafc; border: 1px solid var(--ink); }
+.msg.lead { align-self: flex-start; border-radius: 14px 14px 14px 4px; background: #fff; border: 1px solid #e2e8f0; }
+.pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.pills span { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; background: #ecfdf5; color: #047857; padding: 4px 11px; font-size: 14px; font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="stage">
+	<div class="copy">
+		<div class="lockup">
+			<div class="wordmark" role="img" aria-label="Send4">send<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M31 6 L31 29 L8 29 Z" fill="#6ee7b7"/><path d="M24 29 a7 7 0 0 0 14 0 Z" fill="#ecfdf5"/></svg></div>
+			<span class="for">for</span>
+			<div class="woo" role="img" aria-label="WooCommerce"><svg viewBox="0 0 95 26" aria-hidden="true"><path d="M12.0825 24.9194C14.8471 24.9194 17.0657 23.5541 18.7381 20.414L22.4584 13.4512V19.3559C22.4584 22.8373 24.7111 24.9194 28.1925 24.9194C30.923 24.9194 32.9368 23.7248 34.8822 20.414L43.4492 5.94232C45.3264 2.7681 43.9953 0.378906 39.8654 0.378906C37.6469 0.378906 36.2134 1.09566 34.9164 3.51899L29.0117 14.6117V4.74772C29.0117 1.81242 27.6123 0.378906 25.0183 0.378906C22.9704 0.378906 21.3321 1.26632 20.0692 3.72378L14.5058 14.6117V4.85011C14.5058 1.71003 13.2088 0.378906 10.0687 0.378906H3.65205C1.22873 0.378906 0 1.50524 0 3.58725C0 5.66927 1.29699 6.86386 3.65205 6.86386H6.28017V19.3218C6.28017 22.8373 8.63523 24.9194 12.0825 24.9194Z" fill="#873EFF"/><path fill-rule="evenodd" clip-rule="evenodd" d="M55.9772 0.378906C48.9803 0.378906 43.6217 5.601 43.6217 12.6662C43.6217 19.7314 49.0144 24.9194 55.9772 24.9194C62.94 24.9194 68.2645 19.6973 68.2986 12.6662C68.2986 5.601 62.94 0.378906 55.9772 0.378906ZM55.9772 17.3763C53.3491 17.3763 51.5401 15.3967 51.5401 12.6662C51.5401 9.93569 53.3491 7.92194 55.9772 7.92194C58.6053 7.92194 60.4143 9.93569 60.4143 12.6662C60.4143 15.3967 58.6395 17.3763 55.9772 17.3763Z" fill="#873EFF"/><path fill-rule="evenodd" clip-rule="evenodd" d="M70.0369 12.6662C70.0369 5.601 75.3955 0.378906 82.3583 0.378906C89.3211 0.378906 94.6797 5.63514 94.6797 12.6662C94.6797 19.6973 89.3211 24.9194 82.3583 24.9194C75.3955 24.9194 70.0369 19.7314 70.0369 12.6662ZM77.9554 12.6662C77.9554 15.3967 79.6961 17.3763 82.3583 17.3763C84.9864 17.3763 86.7954 15.3967 86.7954 12.6662C86.7954 9.93569 84.9864 7.92194 82.3583 7.92194C79.7302 7.92194 77.9554 9.93569 77.9554 12.6662Z" fill="#873EFF"/></svg></div>
+		</div>
+		<h1>Every order gets a text. <span>You get the delivery booked.</span></h1>
+		<p class="what">An order reaches the status you choose. An AI assistant texts the buyer in <span>about a minute</span>, answers their questions and books the delivery or installation slot.</p>
+		<p class="forms">WooCommerce · Your own order statuses · HPOS · Checkout block</p>
+	</div>
+
+	<div class="talk" aria-hidden="true">
+		<span class="meta">Emma Clarke · Order #1048<b>SMS</b></span>
+		<div class="msg ai">Hi Emma, your corner sofa is ready. Can we deliver on Thursday between 9:00 and 12:00?</div>
+		<div class="msg lead">Could it be the afternoon?</div>
+		<div class="msg ai">Yes. Thursday between 14:00 and 17:00 is free. Shall I book it?</div>
+		<div class="msg lead">Yes please</div>
+		<div class="pills"><span>Order ready</span><span>Delivery booked · Thu 14:00</span></div>
+	</div>
+</div>
+</body>
+</html>
