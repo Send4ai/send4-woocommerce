@@ -1,0 +1,158 @@
+<!doctype html>
+<!--
+	The animated plugin icon, as a page.
+
+	.wordpress-org/icon-256x256.gif and icon-128x128.gif are frames of this file:
+	window.frame( p ) draws the icon at the point p of the loop (0 to 1), a
+	screenshot is taken at 512 by 512 for each of FRAMES points, and the frames
+	are scaled down and joined. Frames that repeat the one before are one frame
+	held.
+
+	The tile shows the mark, then three pictures of what happens to an order: the
+	order, the text message, the booked delivery. Each one rises into the tile from
+	below as the one before it leaves at the top, the way the website's
+	headlines arrive. The pictures are the website's own line icons. The loop
+	starts and ends on the mark at rest, so that is what a GIF that is not
+	playing shows.
+
+	The directory shows icon.svg in preference to the GIF when both exist, which
+	is why there is no icon.svg in .wordpress-org/ any more: icon.svg here is it.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Send4 for WooCommerce icon</title>
+<style>
+html, body { margin: 0; background: transparent; }
+svg { display: block; width: 100vmin; height: 100vmin; }
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+	<defs>
+		<linearGradient id="grad" x1="15%" y1="0%" x2="85%" y2="100%">
+			<stop offset="0%" stop-color="#059669"/>
+			<stop offset="100%" stop-color="#047857"/>
+		</linearGradient>
+		<clipPath id="tile"><rect width="48" height="48" rx="12"/></clipPath>
+	</defs>
+	<rect width="48" height="48" rx="12" fill="url(#grad)"/>
+
+	<g clip-path="url(#tile)">
+		<g class="face" id="mark">
+			<path d="M31 6 L31 29 L8 29 Z" fill="#ffffff"/>
+			<path d="M24 29 a7 7 0 0 0 14 0 Z" fill="#a7f3d0"/>
+		</g>
+
+		<!-- The line icons are drawn on a 24 grid; here at 1.3 times, centred. -->
+		<g class="face" id="order" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+			<g transform="translate(8.4 8.4) scale(1.3)">
+				<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z M3 6h18" stroke="#ffffff"/>
+				<path d="M16 10a4 4 0 0 1-8 0" stroke="#a7f3d0"/>
+			</g>
+		</g>
+
+		<g class="face" id="text" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+			<g transform="translate(8.4 8.4) scale(1.3)">
+				<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" stroke="#ffffff"/>
+				<path d="M8 8h8 M8 12h5" stroke="#a7f3d0"/>
+			</g>
+		</g>
+
+		<g class="face" id="booked" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+			<g transform="translate(8.4 8.4) scale(1.3)">
+				<path d="M8 2v4 M16 2v4 M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z M3 10h18" stroke="#ffffff"/>
+				<path d="m9 16 2 2 4-4" stroke="#a7f3d0"/>
+			</g>
+		</g>
+	</g>
+</svg>
+<script>
+const LOOP_S = 6.4;
+const FRAMES = 128;
+
+// What is on the tile, in order, and the point of the loop at which each one
+// has finished arriving. The mark is back at .94 and still there at 0.
+const FACES   = [ 'mark', 'order', 'text', 'booked' ];
+const ARRIVES = [ 0.94, 0.31, 0.52, 0.73 ];
+const RISE    = 0.085; // of the loop: how long one takes to rise in
+
+const clamp = ( x ) => Math.min( 1, Math.max( 0, x ) );
+// Close to the site's cubic-bezier(.2, .7, .2, 1): fast away, long settle.
+const ease = ( x ) => 1 - Math.pow( 1 - x, 3.4 );
+
+/**
+ * Draw the icon at one point of the loop.
+ *
+ * @param {number} p Where in the loop, from 0 to 1.
+ */
+window.frame = function ( p ) {
+	// How far each face is through its own rise: from 0 to 1 while it rises, and 1 at any other time.
+	const progress = ARRIVES.map( ( at ) => {
+		const start = at - RISE;
+		let since   = p - start;
+
+		if ( since < 0 ) {
+			since += 1;
+		}
+
+		return since <= RISE ? clamp( since / RISE ) : 1;
+	} );
+
+	// The face on the tile is the one that landed last; one may be rising under it.
+	let rising = -1;
+
+	progress.forEach( ( q, i ) => {
+		if ( q < 1 ) {
+			rising = i;
+		}
+	} );
+
+	let shown = 0;
+	let best  = 2;
+
+	ARRIVES.forEach( ( at, i ) => {
+		if ( i === rising ) {
+			return;
+		}
+
+		let since = p - at;
+
+		if ( since < 0 ) {
+			since += 1;
+		}
+
+		if ( since < best ) {
+			best  = since;
+			shown = i;
+		}
+	} );
+
+	FACES.forEach( ( id, i ) => {
+		const el = document.getElementById( id );
+		let y    = null;
+
+		if ( i === rising ) {
+			y = 48 * ( 1 - ease( progress[ i ] ) );
+		} else if ( i === shown ) {
+			y = rising === -1 ? 0 : -48 * ease( progress[ rising ] );
+		}
+
+		el.setAttribute( 'opacity', y === null ? '0' : '1' );
+		el.setAttribute( 'transform', `translate(0 ${ ( y || 0 ).toFixed( 3 ) })` );
+	} );
+};
+
+window.frame( Number( new URLSearchParams( location.search ).get( 'p' ) || 0 ) );
+
+// Opened by hand, it plays.
+if ( ! new URLSearchParams( location.search ).has( 'p' ) ) {
+	const t0 = performance.now();
+	( function tick( now ) {
+		window.frame( ( ( now - t0 ) / 1000 / LOOP_S ) % 1 );
+		requestAnimationFrame( tick );
+	}( t0 ) );
+}
+</script>
+</body>
+</html>

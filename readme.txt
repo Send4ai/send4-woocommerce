@@ -12,22 +12,64 @@ Text each buyer when their order is ready, and let Send4's AI book the delivery 
 
 == Description ==
 
-A store that sells sofas, fridges, heat pumps or kitchens has to agree a delivery or an installation time with every buyer, and that usually means somebody phoning round. Send4 for WooCommerce hands the order to Send4 the moment it reaches a status you choose, such as Processing or your own "Ready for delivery", and the Send4 flow you set up texts the buyer, answers their questions and books a slot that suits them.
+Send4 for WooCommerce is delivery and installation booking by SMS for WooCommerce orders. When an order reaches a status you choose, such as Processing or your own "Ready for delivery", this plugin hands the order to your Send4 account, and an AI assistant texts the buyer in about a minute. Following the flow you build in Send4, it tells them the order is ready, answers their questions, and books a delivery or installation slot that suits them.
 
-**What it does**
+It is a conversation, not one automatic notification. A store that sells sofas, fridges, heat pumps or kitchens has to agree a time with every buyer, and that usually means somebody phoning round. The AI assistant does the agreeing by text: it offers a time, answers what the buyer writes back, message after message, and offers another time when the first does not suit. It writes each reply from what the buyer just said and from what the order already told it, and where you want your exact words you write them into the flow. Anyone on your team can take over at any point, and a buyer who texts STOP is opted out.
 
-* Sends an order to Send4 when it reaches a status a Send4 flow starts on, your store's own statuses included.
-* Ends the conversation when an order is cancelled, refunded, put in the bin or deleted, so nobody is texted about an order that is off.
-* Never slows down the checkout: orders are queued in your database and sent outside the request, usually within a minute.
-* Retries for about a day and a half if Send4 is briefly unreachable, so an order is never lost.
-* Tells Send4 your order statuses and product categories, so you pick them by name when you build the flow, and a flow can start only for orders in the categories you choose. A category includes the ones under it.
-* Warns you when your checkout lets a buyer leave the phone number empty, because such an order cannot be texted.
-* Reports on **Tools → Site Health** when orders are waiting and WordPress's scheduled tasks are not running, the usual reason an order is not sent.
-* Works with WooCommerce's own order tables (HPOS) and with the Cart and Checkout blocks.
+👉 [Send4](https://send4.ai) | [Help centre](https://send4.ai/support/) | [Source code on GitHub](https://github.com/Send4ai/send4-woocommerce)
 
-**You need a Send4 account and a number to text from.** Send4 is a paid service; this plugin is the WooCommerce half of it. Send4 texts your buyers through your own Twilio or Vonage account, which you connect in Send4.
+= 💬 What Send4 does with an order =
+
+* **Order status SMS.** A flow in Send4 texts the buyer when the order reaches the status you chose, and keeps the conversation going. It is two-way SMS, not a one-way order notification.
+* **Delivery and installation booking.** The AI assistant offers a slot, and the booking goes on your Send4 calendar.
+* **Written for that buyer.** It writes its replies itself, from what the buyer just said and what the order says: the items, the address, the buyer's note. Where you want your exact words, you write them into the flow.
+* **It decides what comes next.** It reads each reply and follows the path of your flow that fits: answer a question, offer a time, or hand over to a person.
+* **A person can take over.** Anyone on your team can step into a conversation whenever they want to.
+* **It stops when the order is off.** A cancelled, refunded, binned or deleted order ends its conversation, so nobody is texted about an order that is not coming.
+
+= 🛒 Order statuses and categories you choose =
+
+A flow starts on the order statuses you pick in Send4, and your store's own statuses are offered by name, including the ones another plugin adds: set the order to "Ready for delivery" when the goods arrive, and the buyer is texted then. A flow can also start only for orders in the product categories you choose, so the sofa gets a delivery slot and the cushion does not. A category includes the ones under it.
+
+= 🧩 A no-code flow builder =
+
+In Send4 you decide what happens to an order in a visual flow builder, with no code. A flow starts from a trigger, here **WooCommerce order**, and each step is a card you connect to the next: Send message, Collect fields, Schedule appointment, Transfer to human, Assign member, Alert. Start from a ready-made flow or an empty one, run it in the Test drawer as a pretend buyer before anyone is texted, and switch it on.
+
+= 🔌 What the plugin does =
+
+* **No code, no webhooks.** Connect with one button, and pick the statuses in Send4.
+* **Never slows the checkout.** A status change only writes a row to a queue in your database; the order is sent outside the buyer's request, usually within a minute.
+* **Outages covered.** If Send4 cannot be reached, the order waits in the queue and is retried for about a day and a half. Send4 keeps one event per order and status, so a buyer is not texted twice for one.
+* **Only what a flow asks for.** Statuses no Send4 flow starts on are never sent, and a cancellation or a refund sends the order's number and status, nothing about the buyer.
+* **A missing phone number, flagged.** The plugin warns you when your checkout lets a buyer leave the phone number empty, because such an order cannot be texted.
+* **Nothing hidden.** **WooCommerce → Send4** lists the statuses this store sends, the order events that are waiting or failed with the reason for each, and recent activity, and can send the failed ones again.
+* **Site Health and WP-CLI.** **Tools → Site Health** reports on the connection and on orders waiting with nothing sending them, and `wp send4wc status` prints the same from a shell.
+* **HPOS and the block checkout.** Works with WooCommerce's own order tables and with the Cart and Checkout blocks.
+
+= ⚙️ How it works =
+
+1. An order reaches a status one of your Send4 flows starts on.
+2. The plugin queues it and sends it to Send4 outside the checkout, usually within a minute. If Send4 is slow to answer, it is sent again later from the queue.
+3. In Send4, the flow you built for that status takes over: the AI assistant texts the buyer, answers whatever they write back, books the delivery or installation slot on your Send4 calendar and hands over to your team when you want it to.
+
+= 🤖 Send4 works with Claude and ChatGPT =
+
+Send4 has an MCP server. People in your Send4 workspace can connect their own AI assistant, such as Claude, ChatGPT, Grok, Mistral Vibe or Perplexity, and ask it in their own words to build the flow for your orders, or how the conversations are going. An admin switches it on in Send4 and decides what it may change, and it is separate from the AI assistant that texts your buyers.
+
+= ✅ What you need =
+
+**WooCommerce, a Send4 account and a number to text from.** Send4 is a paid service; this plugin is the WooCommerce half of it. Send4 texts your buyers through your own Twilio or Vonage account, which you connect in Send4. Make the phone number required at checkout: an order without one cannot be texted.
 
 Contact forms are handled by a separate plugin, **Send4**, which you can install next to this one. Each keeps its own connection to Send4.
+
+= 🐞 Bugs and security =
+
+* Found a bug? [Open an issue on GitHub](https://github.com/Send4ai/send4-woocommerce/issues).
+* Found a security problem? Please report it privately, as the [security policy](https://github.com/Send4ai/send4-woocommerce/security/policy) describes.
+
+= 📝 Trademarks =
+
+WooCommerce, Twilio, Vonage, Claude, ChatGPT, Grok, Mistral Vibe and Perplexity are trademarks or product names of their respective owners. Send4 is not affiliated with or endorsed by them.
 
 == External services ==
 
@@ -89,10 +131,29 @@ Only if you want your contact forms followed up too. **Send4** handles forms; th
 
 Yes. The plugin reads orders only through WooCommerce's own functions, so it works whether orders are stored in WooCommerce's own tables or as posts, and with the classic and the block checkout.
 
+= Does the AI assistant text once, or keep the conversation going? =
+
+It keeps going. The AI assistant answers what the buyer writes back, message after message, and writes each reply from what the buyer just said. As it goes it decides what comes next from the flow you built: answer a question about the order, offer a time and book it on your Send4 calendar, or hand the conversation to a person. Your flow sets what gets asked and when to book, and where you want your exact words you write them in; the AI assistant writes the rest. A person on your team can take over at any point, and a buyer who texts STOP is opted out.
+
+= Is technical knowledge required? =
+
+No code, and nothing to set up on your server. In WordPress you connect with one button. In Send4 you build the flow from a ready-made one or card by card, and pick the order statuses that start it. The one part that takes some care is connecting Twilio or Vonage: you copy keys from their dashboard into Send4, and paste the addresses Send4 shows you back into theirs. [How to connect Twilio or Vonage](https://send4.ai/support/own-twilio-or-vonage/).
+
+= Can I use Send4 with ChatGPT or Claude? =
+
+Yes. Send4 has an MCP server, so people in your workspace can connect their own AI assistant, such as Claude, ChatGPT, Grok, Mistral Vibe or Perplexity, and ask about your flows and conversations in their own words. An admin switches it on in Send4 under **Settings → Integrations → AI assistants** and decides what a connected assistant may read and change. By default it can only read. Allowed to build flows, it can be asked for one: "Build a flow for my store: when an order is Processing, text the buyer and book a delivery slot" gives you a draft, and switching it on still waits for your yes. This is part of Send4, not of this plugin, and it is separate from the AI assistant that texts your buyers. [How to allow AI assistants](https://send4.ai/support/allow-ai-assistants/).
+
+= How can I reach the support team? =
+
+Email [support@send4.ai](mailto:support@send4.ai), or look in the [help centre](https://send4.ai/support/). For a problem with the plugin itself you can also [open an issue on GitHub](https://github.com/Send4ai/send4-woocommerce/issues). A security problem is the exception: please report it privately, as the [security policy](https://github.com/Send4ai/send4-woocommerce/security/policy) describes, and not in an issue. It helps to include your site info: on **Tools → Site Health → Info**, select **Copy site info to clipboard**. Its Send4 for WooCommerce section has the plugin version, the connection and the queue, and the copy leaves your account name out.
+
 == Screenshots ==
 
-1. WooCommerce → Send4: the store is connected, and the order statuses that start a Send4 flow or end its conversation.
-2. What has been sent: order events waiting or failed, the last answer from Send4, and recent activity.
+1. Delivery booking by SMS: an AI assistant texts the buyer when the order is ready, answers what they write back and books a delivery slot. The conversation is an illustration.
+2. What happens to an order: the store marks it Processing, the plugin sends it outside the checkout, your Send4 flow takes it and the buyer gets the first text. The order and the replies are an illustration.
+3. WooCommerce → Send4: the store is connected, and the order statuses that start a Send4 flow or end its conversation.
+4. What has been sent: order events waiting or failed, the last answer from Send4, and recent activity.
+5. Your own AI assistant, connected to Send4 over MCP: ask it for the flow behind your orders, and it saves one as a draft for you to switch on. The window is an illustration.
 
 == Changelog ==
 

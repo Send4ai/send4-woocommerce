@@ -7,3 +7,6 @@
 /.phpcs.cache
 .env
 .DS_Store
+
+# The listing pages' typefaces: fetched, not kept (see dev/listing/banner.html).
+/dev/listing/*.woff2
