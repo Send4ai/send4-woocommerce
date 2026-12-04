@@ -14,7 +14,7 @@
  * @package Send4WC
  */
 
-define( 'SEND4WC_VERSION', '0.1.0' );
+define( 'SEND4WC_VERSION', '0.1.1' );
 define( 'SEND4WC_PLUGIN_FILE', dirname( __DIR__, 2 ) . '/send4-for-woocommerce.php' );
 define( 'SEND4WC_PLUGIN_DIR', dirname( __DIR__, 2 ) . '/' );
 define( 'SEND4WC_PLUGIN_URL', 'https://example.org/wp-content/plugins/send4-for-woocommerce/' );

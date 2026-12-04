@@ -1,9 +1,9 @@
 <?php
 /**
  * Plugin Name:          Send4 for WooCommerce
- * Plugin URI:           https://send4.ai
+ * Plugin URI:           https://github.com/Send4ai/send4-woocommerce
  * Description:          Texts each buyer when their order reaches a status you choose, such as "ready for delivery", and books the delivery or installation slot over SMS with Send4's AI.
- * Version:              0.1.0
+ * Version:              0.1.1
  * Requires at least:    6.5
  * Requires PHP:         7.4
  * Requires Plugins:     woocommerce
@@ -21,7 +21,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'SEND4WC_VERSION', '0.1.0' );
+define( 'SEND4WC_VERSION', '0.1.1' );
 define( 'SEND4WC_PLUGIN_FILE', __FILE__ );
 define( 'SEND4WC_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'SEND4WC_PLUGIN_URL', plugin_dir_url( __FILE__ ) );

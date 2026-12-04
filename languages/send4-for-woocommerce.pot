@@ -2,14 +2,14 @@
 # This file is distributed under the GPL v2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Send4 for WooCommerce 0.1.0\n"
+"Project-Id-Version: Send4 for WooCommerce 0.1.1\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/send4-for-woocommerce\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-04T13:43:27+00:00\n"
+"POT-Creation-Date: 2026-12-04T16:25:02+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: send4-for-woocommerce\n"
@@ -22,9 +22,8 @@ msgid "Send4 for WooCommerce"
 msgstr ""
 
 #. Plugin URI of the plugin
-#. Author URI of the plugin
 #: send4-for-woocommerce.php
-msgid "https://send4.ai"
+msgid "https://github.com/Send4ai/send4-woocommerce"
 msgstr ""
 
 #. Description of the plugin
@@ -41,6 +40,11 @@ msgstr ""
 #: includes/class-send4wc-privacy.php:47
 #: includes/class-send4wc-site-health.php:475
 msgid "Send4"
+msgstr ""
+
+#. Author URI of the plugin
+#: send4-for-woocommerce.php
+msgid "https://send4.ai"
 msgstr ""
 
 #: admin/views/dashboard.php:22
